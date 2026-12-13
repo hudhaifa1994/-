@@ -216,14 +216,28 @@ namespace MaN.Domain.Definitions
 
 #if UNITY_EDITOR
         /// <summary>مستخدمة من أدوات المحرر/المُولِّدات.</summary>
+        /// <param name="fragmentationRadiusMeters">
+        /// نصف قطر الشظايا (متر) — <b>اختياري</b> لإبقاء كل النداءات القائمة تعمل.
+        ///
+        /// **لماذا أُضيف؟** لأنه كان **غائبًا تمامًا** من هذه الدالة، فكل الأسلحة
+        /// الـ18 تُنشأ بنصف قطر صفر — بما فيها 5 أسلحة انفجارية (3 هاون + 2
+        /// مدفعية). والنتيجة أن <see cref="MaN.Simulation.Combat.Engagement.ArtilleryCasualties"/>
+        /// و<see cref="MaN.Simulation.Combat.ExplosionSystem"/> و<see
+        /// cref="MaN.Simulation.Combat.Ballistics.FragmentationDamageFactor"/>
+        /// كانت تُعيد صفرًا دائمًا لهذه الأسلحة — أي **لا قصف ولا شظايا في اللعبة**.
+        ///
+        /// الافتراضي 0 يحفظ السلوك القائم للأسلحة غير الانفجارية (بندقية بلا شظايا).
+        /// </param>
         public void EditorConfigure(
             string id, string name, string nameEn, WeaponCategory category, AmmoType ammo,
             float effectiveRange, float maxRange, float muzzleVelocity,
             float damage, float hitProb, float rpm, int magazine, float reload,
             float penetration, float weight, int budgetCost, bool isLight,
-            int serviceYear, string origin)
+            int serviceYear, string origin,
+            float fragmentationRadiusMeters = 0f)
         {
             _id = id; _displayName = name; _displayNameEn = nameEn;
+            _fragmentationRadiusMeters = System.Math.Max(0f, fragmentationRadiusMeters);
             _category = category; _ammoType = ammo;
             _effectiveRangeMeters = effectiveRange; _maximumRangeMeters = maxRange;
             _muzzleVelocityMps = muzzleVelocity;

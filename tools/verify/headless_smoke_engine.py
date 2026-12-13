@@ -58,6 +58,10 @@ class DeterministicRandom:
     def next_float(self):
         return (self.next_uint() >> 11) * (1.0 / 9007199254740992.0)
 
+    # مرادف: C# يُسمّيها NextDouble (تعيد double)، بايثون float = double.
+    def next_double(self):
+        return self.next_float()
+
 
 # ═══════════════ SimMath ═══════════════
 def clamp(v, lo, hi):
@@ -166,7 +170,12 @@ def resolve_tick(weapon, weapon_count, distance, combat, training,
 # ═══════════════ BattleSettings ═══════════════
 class BattleSettings:
     def __init__(self, seed=12345, max_units=2000, los=True, medical=True,
-                 tick_rate=20, detection_interval=0.5, visibility=1.0):
+                 tick_rate=20, detection_interval=0.5, visibility=1.0,
+                 accuracy_factor=1.0, movement_factor=1.0,
+                 artillery_dispersion_factor=1.0, morale_drift_per_hour=0.0,
+                 wind_speed_mps=0.0, wind_direction_deg=0.0,
+                 field_width_meters=0.0, field_depth_meters=0.0,
+                 fog_cell_size_meters=50.0):
         self.tick_rate_hz = tick_rate
         self.seed = seed
         self.max_units = max_units
@@ -174,6 +183,17 @@ class BattleSettings:
         self.enable_medical = medical
         self.detection_interval = detection_interval
         self.visibility_factor = visibility
+
+        # ── الأنظمة الموصولة حديثًا ──
+        self.accuracy_factor = accuracy_factor
+        self.movement_factor = movement_factor
+        self.artillery_dispersion_factor = artillery_dispersion_factor
+        self.morale_drift_per_hour = morale_drift_per_hour
+        self.wind_speed_mps = wind_speed_mps
+        self.wind_direction_deg = wind_direction_deg
+        self.field_width_meters = field_width_meters
+        self.field_depth_meters = field_depth_meters
+        self.fog_cell_size_meters = fog_cell_size_meters
 
     @property
     def tick_milliseconds(self):
@@ -229,6 +249,164 @@ class Unit:
         return math.hypot(self.east - other.east, self.north - other.north)
 
 
+# ═══════════════ FogOfWarGrid (bit-packed) ═══════════════
+class FogOfWarGrid:
+    """ترجمة حرفية لـ FogOfWarGrid.cs — طبقتان Seen/Visible."""
+
+    def __init__(self, field_width_m, field_depth_m, cell_size_m=50.0):
+        self.cell = max(5.0, cell_size_m)
+        self.width = max(1, math.ceil(field_width_m / self.cell))
+        self.depth = max(1, math.ceil(field_depth_m / self.cell))
+        n = self.width * self.depth
+        self._seen = bytearray(n)
+        self._visible = bytearray(n)
+
+    @property
+    def cell_count(self):
+        return self.width * self.depth
+
+    def _clamp(self, v, size):
+        i = int(v)
+        return 0 if i < 0 else (size - 1 if i >= size else i)
+
+    def index_of(self, east, north):
+        x = self._clamp((east + self.width * self.cell * 0.5) / self.cell, self.width)
+        z = self._clamp((north + self.depth * self.cell * 0.5) / self.cell, self.depth)
+        return z * self.width + x
+
+    def mark_visible(self, idx):
+        if 0 <= idx < self.cell_count:
+            self._visible[idx] = 1
+            self._seen[idx] = 1
+
+    def mark_circle_visible(self, east, north, radius):
+        if radius <= 0:
+            return
+        cr = math.ceil(radius / self.cell)
+        c = self.index_of(east, north)
+        cx, cz = c % self.width, c // self.width
+        r2 = radius * radius
+
+        for dz in range(-cr, cr + 1):
+            z = cz + dz
+            if z < 0 or z >= self.depth:
+                continue
+            for dx in range(-cr, cr + 1):
+                x = cx + dx
+                if x < 0 or x >= self.width:
+                    continue
+                ce = (x + 0.5) * self.cell - self.width * self.cell * 0.5
+                cn = (z + 0.5) * self.cell - self.depth * self.cell * 0.5
+                if (ce - east) ** 2 + (cn - north) ** 2 <= r2:
+                    self.mark_visible(z * self.width + x)
+
+    def clear_visible(self):
+        self._visible = bytearray(len(self._visible))
+
+    def is_visible(self, idx):
+        return self._visible[idx] == 1
+
+    def has_been_seen(self, idx):
+        return self._seen[idx] == 1
+
+    def is_visible_at(self, east, north):
+        return self.is_visible(self.index_of(east, north))
+
+    def has_been_seen_at(self, east, north):
+        return self.has_been_seen(self.index_of(east, north))
+
+    @property
+    def seen_ratio(self):
+        return sum(self._seen) / self.cell_count if self.cell_count else 0.0
+
+    @property
+    def visible_ratio(self):
+        return sum(self._visible) / self.cell_count if self.cell_count else 0.0
+
+
+# ═══════════════ SupportSystem ═══════════════
+def artillery_casualties(damage, frag_radius, distance, armor_mm=0.0):
+    """Engagement.ArtilleryCasualties — حرفيًا."""
+    if frag_radius <= 0 or distance > frag_radius:
+        return 0.0
+    r = frag_radius if frag_radius > 0 else 12.0
+    n = distance / r
+    t = 1.0 - n
+    smooth = t * t * (3.0 - 2.0 * t)
+    dmg = 0.1 + 0.9 * smooth
+    return damage / CASUALTY_DAMAGE_SCALE * dmg
+
+
+class SupportSystem:
+    """ترجمة حرفية لـ SupportSystem.cs."""
+
+    def __init__(self, weapon, response_delay=45.0, dispersion=40.0, max_pending=8):
+        self.weapon = weapon
+        self.delay = max(0.0, response_delay)
+        self.dispersion = max(0.0, dispersion)
+        self.max_pending = max(1, max_pending)
+        self.pending = []
+        self.recent = []
+
+    @property
+    def is_available(self):
+        return self.weapon is not None
+
+    def request(self, requester_id, side, east, north, now, shells=4):
+        if self.weapon is None or len(self.pending) >= self.max_pending:
+            return False
+        self.pending.append({
+            "requester": requester_id, "side": side,
+            "east": east, "north": north,
+            "at": now, "impact_at": now + self.delay,
+            "shells": max(1, shells),
+        })
+        return True
+
+    def resolve_due(self, now, targets, rng, apply_casualties):
+        if self.weapon is None or not self.pending:
+            return 0
+
+        strikes = 0
+        for req in list(reversed(self.pending)):
+            if now < req["impact_at"]:
+                continue
+            self.pending.remove(req)
+
+            # انحراف حتمي من المولّد
+            angle = rng.next_double() * math.tau
+            radius = rng.next_double() * self.dispersion
+            be = req["east"] + math.cos(angle) * radius
+            bn = req["north"] + math.sin(angle) * radius
+
+            total = 0
+            affected = 0
+            frag = self.weapon.get("frag_radius", 0.0)
+
+            for i, tgt in enumerate(targets):
+                if tgt["strength"] <= 0:
+                    continue
+                d = math.hypot(tgt["east"] - be, tgt["north"] - bn)
+                if d > frag:
+                    continue
+                cas = artillery_casualties(
+                    self.weapon["damage"], frag, d, tgt.get("armor", 0.0))
+                cas *= math.sqrt(max(1, req["shells"]))
+                whole = int(round(cas))
+                if whole <= 0:
+                    continue
+                whole = min(whole, tgt["strength"])
+                apply_casualties(i, whole)
+                affected += 1
+                total += whole
+
+            self.recent.append({"east": be, "north": bn,
+                                "casualties": total, "affected": affected})
+            strikes += 1
+
+        return strikes
+
+
 # ═══════════════ DetectionSystem ═══════════════
 def effective_range(visual_range, visibility_factor):
     return max(50.0, visual_range * clamp(visibility_factor, 0.1, 1.0))
@@ -259,9 +437,48 @@ class BattleSimulation:
         self.rng = DeterministicRandom(settings.seed)
         self.detection_accum = 0.0
 
+        # ── ضباب الحرب (نفس منطق InitFog في C#) ──
+        if settings.field_width_meters > 0:
+            w = settings.field_width_meters
+            d = (settings.field_depth_meters
+                 if settings.field_depth_meters > 0 else w)
+            self.fog_friendly = FogOfWarGrid(w, d, settings.fog_cell_size_meters)
+            self.fog_hostile = FogOfWarGrid(w, d, settings.fog_cell_size_meters)
+        else:
+            self.fog_friendly = None
+            self.fog_hostile = None
+
+        # ── الدعم الناري ──
+        self.support = None
+        self._support_targets = []
+        self._support_indices = []
+
     @property
     def is_finished(self):
         return self.outcome != "InProgress"
+
+    def fog_for(self, side):
+        return self.fog_hostile if side == "Hostile" else self.fog_friendly
+
+    def is_visible_to(self, side, east, north):
+        fog = self.fog_for(side)
+        return fog is None or fog.is_visible_at(east, north)
+
+    def has_been_seen_by(self, side, east, north):
+        fog = self.fog_for(side)
+        return fog is None or fog.has_been_seen_at(east, north)
+
+    def register_support(self, weapon, response_delay=45.0, dispersion=40.0):
+        if weapon is None:
+            self.support = None
+            return
+        disp = dispersion * max(0.1, self.s.artillery_dispersion_factor)
+        self.support = SupportSystem(weapon, response_delay, disp)
+
+    def request_support(self, side, east, north, shells=4):
+        if self.support is None:
+            return False
+        return self.support.request(-1, side, east, north, self.time, shells)
 
     def add_unit(self, u):
         if len(self.units) >= self.s.max_units:
@@ -289,6 +506,11 @@ class BattleSimulation:
             self._run_detection()
 
         self._run_engagements(dt)
+        self._resolve_support()    # ← الدعم الناري (كان CallSupport ميتًا)
+        # الضربة تتراكم في accumulator؛ يجب «تصريفها» بعدها — في C#
+        # RunCasualtyResolution تُنادى بعد الدعم في نفس الـ tick.
+        self._realize_casualties()
+        self._apply_morale_drift(dt)
         self._evaluate_outcome()   # ← تُنادى كل tick بلا حارس
 
     def _run_detection(self):
@@ -325,6 +547,56 @@ class BattleSimulation:
 
             observer.target_id = best.id if best else -1
 
+        # ضباب الحرب: مسح ما تراه كل وحدة فعّالة
+        self._sweep_fog()
+
+    def _sweep_fog(self):
+        """نفس logic SweepFogForAll في C#."""
+        if self.fog_friendly is None and self.fog_hostile is None:
+            return
+
+        if self.fog_friendly:
+            self.fog_friendly.clear_visible()
+        if self.fog_hostile:
+            self.fog_hostile.clear_visible()
+
+        for u in self.units:
+            if not u.is_active:
+                continue
+            fog = self.fog_for(u.side)
+            if fog is None:
+                continue
+            rng = effective_range(u.visual_range, self.s.visibility_factor)
+            fog.mark_circle_visible(u.east, u.north, rng)
+
+    def _resolve_support(self):
+        """نفس logic ResolveSupportStrikes في C#."""
+        if self.support is None or not self.support.pending:
+            return
+
+        self._support_targets = []
+        self._support_indices = []
+
+        for i, u in enumerate(self.units):
+            if u.strength <= 0:
+                continue
+            self._support_targets.append({
+                "east": u.east, "north": u.north,
+                "armor": 0.0, "strength": u.strength,
+            })
+            self._support_indices.append(i)
+
+        if not self._support_targets:
+            return
+
+        def apply(si, cas):
+            if 0 <= si < len(self._support_indices):
+                idx = self._support_indices[si]
+                self.units[idx].accumulator += cas
+
+        self.support.resolve_due(
+            self.time, self._support_targets, self.rng, apply)
+
     def _run_engagements(self, dt):
         pending = []   # (target, casualties, suppression)
 
@@ -347,7 +619,9 @@ class BattleSimulation:
                       "morale": a.morale}
 
             # ComputeAccuracyMultiplier (BattleSimulation.cs:610-616)
-            acc_mult = self.s.visibility_factor * ammo_effectiveness(a.ammo_ratio)
+            acc_mult = (self.s.visibility_factor
+                        * self.s.accuracy_factor
+                        * ammo_effectiveness(a.ammo_ratio))
 
             cas, supp, rounds, ok = resolve_tick(
                 a.weapon, a.weapon_count, dist, combat, a.training, acc_mult, dt)
@@ -379,11 +653,33 @@ class BattleSimulation:
             rate = UNDER_FIRE_DECAY if receiving else SUPPRESSION_DECAY
             u.suppression = max(0.0, u.suppression - rate * dt)
 
+        self._realize_casualties()
+
+    def _realize_casualties(self):
+        """نفس RealizeCasualties.cs — تطبيق المتراكم ≥ 1 فقط.
+
+        في C# تُنادى داخل RunEngagements **وبعد** الدعم الناري (عبر
+        RunCasualtyResolution في حلقة Tick). هنا تُنادى من الاثنين.
+        """
         for u in self.units:
             if u.accumulator >= 1.0:
                 whole = int(u.accumulator)
                 u.accumulator -= whole
                 u.strength = max(0, u.strength - whole)
+
+    def _apply_morale_drift(self, dt):
+        """انجراف المعنويات البيئي — MoraleDriftPerHour/3600 لكل ثانية.
+
+        في C# هذا داخل RunMorale كل 0.5ث. هنا نطبّق نفس المعدل كل tick
+        (المعدل متساوٍ: drift_per_sec × dt). البساطة لا تغيّر النتيجة.
+        """
+        if abs(self.s.morale_drift_per_hour) < 1e-9:
+            return
+        per_sec = self.s.morale_drift_per_hour / 3600.0
+        for u in self.units:
+            if u.state == "Destroyed":
+                continue
+            u.morale = clamp(u.morale + per_sec * dt, 0.0, 100.0)
 
     def _evaluate_outcome(self):
         friendly_active = sum(1 for u in self.units

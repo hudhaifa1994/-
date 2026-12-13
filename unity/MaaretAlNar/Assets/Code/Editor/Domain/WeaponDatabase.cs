@@ -25,6 +25,10 @@ namespace MaN.Editor.Domain
             public int Magazine;
             public float Reload;
             public float Penetration;
+
+            /// <summary>نصف قطر الشظايا (م) — صفر = سلاح غير انفجاري.</summary>
+            public float FragmentationRadius;
+
             public float Weight;
             public int BudgetCost;
             public bool IsLight;
@@ -112,29 +116,29 @@ namespace MaN.Editor.Domain
                 Category = WeaponCategory.Mortar, Ammo = AmmoType.HighExplosive,
                 EffectiveRange = 1500f, MaxRange = 3500f, MuzzleVelocity = 200f,
                 Damage = 70f, HitProb = 0.6f, Rpm = 10f, Magazine = 1, Reload = 6f,
-                Penetration = 0f, Weight = 20f, BudgetCost = 20, IsLight = false, ServiceYear = 1960 },
+                Penetration = 0f, Weight = 20f, BudgetCost = 20, IsLight = false, ServiceYear = 1960, FragmentationRadius = 20f },
             new WeaponSpec { Id = "mortar-82", Name = "هاون 82مم", NameEn = "82mm Mortar", Origin = "Various",
                 Category = WeaponCategory.Mortar, Ammo = AmmoType.HighExplosive,
                 EffectiveRange = 3000f, MaxRange = 6000f, MuzzleVelocity = 250f,
                 Damage = 90f, HitProb = 0.6f, Rpm = 8f, Magazine = 1, Reload = 8f,
-                Penetration = 0f, Weight = 40f, BudgetCost = 40, IsLight = false, ServiceYear = 1960 },
+                Penetration = 0f, Weight = 40f, BudgetCost = 40, IsLight = false, ServiceYear = 1960, FragmentationRadius = 30f },
             new WeaponSpec { Id = "mortar-120", Name = "هاون 120مم", NameEn = "120mm Mortar", Origin = "Various",
                 Category = WeaponCategory.Mortar, Ammo = AmmoType.HighExplosive,
                 EffectiveRange = 5000f, MaxRange = 8000f, MuzzleVelocity = 300f,
                 Damage = 140f, HitProb = 0.55f, Rpm = 6f, Magazine = 1, Reload = 12f,
-                Penetration = 0f, Weight = 60f, BudgetCost = 80, IsLight = false, ServiceYear = 1960 },
+                Penetration = 0f, Weight = 60f, BudgetCost = 80, IsLight = false, ServiceYear = 1960, FragmentationRadius = 50f },
 
             // ── مدفعية ──
             new WeaponSpec { Id = "d-30", Name = "D-30 122مم", NameEn = "D-30 Howitzer", Origin = "USSR",
                 Category = WeaponCategory.Artillery, Ammo = AmmoType.HighExplosive,
                 EffectiveRange = 15000f, MaxRange = 20000f, MuzzleVelocity = 690f,
                 Damage = 200f, HitProb = 0.45f, Rpm = 5f, Magazine = 1, Reload = 12f,
-                Penetration = 0f, Weight = 3200f, BudgetCost = 120, IsLight = false, ServiceYear = 1963 },
+                Penetration = 0f, Weight = 3200f, BudgetCost = 120, IsLight = false, ServiceYear = 1963, FragmentationRadius = 40f },
             new WeaponSpec { Id = "m777", Name = "M777 155مم", NameEn = "M777 Howitzer", Origin = "UK/USA",
                 Category = WeaponCategory.Artillery, Ammo = AmmoType.HighExplosive,
                 EffectiveRange = 30000f, MaxRange = 40000f, MuzzleVelocity = 827f,
                 Damage = 250f, HitProb = 0.5f, Rpm = 4f, Magazine = 1, Reload = 15f,
-                Penetration = 0f, Weight = 4200f, BudgetCost = 180, IsLight = false, ServiceYear = 2005 },
+                Penetration = 0f, Weight = 4200f, BudgetCost = 180, IsLight = false, ServiceYear = 2005, FragmentationRadius = 50f },
 
             // ── دفاع جوي ──
             new WeaponSpec { Id = "zu-23", Name = "ZU-23", NameEn = "ZU-23-2", Origin = "USSR",
@@ -184,7 +188,8 @@ namespace MaN.Editor.Domain
                     spec.EffectiveRange, spec.MaxRange, spec.MuzzleVelocity,
                     spec.Damage, spec.HitProb, spec.Rpm, spec.Magazine, spec.Reload,
                     spec.Penetration, spec.Weight, spec.BudgetCost, spec.IsLight,
-                    spec.ServiceYear, spec.Origin);
+                    spec.ServiceYear, spec.Origin,
+                    spec.FragmentationRadius);
 
                 EditorUtility.SetDirty(weapon);
                 created++;

@@ -33,6 +33,39 @@ namespace MaN.Simulation.Battle
         /// <summary>معامل الرؤية البيئي (1 = صافٍ، 0.3 = عاصفة رملية).</summary>
         public float VisibilityFactor { get; init; } = 1f;
 
+        /// <summary>
+        /// معامل دقة إضافي من البيئة (رطوبة، حرارة، غبار) — 1 = بلا تأثير.
+        ///
+        /// **لماذا منفصل عن <see cref="VisibilityFactor"/>؟** الأول يخص **الكشف**
+        /// (هل ترى العدو؟)، وهذا يخص **الإصابة** بعد الرؤية. كان
+        /// <c>BattleEnvironment.AccuracyMultiplier</c> يُحسب ولا يُقرأ أبدًا —
+        /// هذا الحقل يوصله.
+        /// </summary>
+        public float AccuracyFactor { get; init; } = 1f;
+
+        /// <summary>معامل حركة بيئي (رمل/طين/ثلج يبطئ) — 1 = بلا تأثير.</summary>
+        public float MovementFactor { get; init; } = 1f;
+
+        /// <summary>
+        /// انحراف المدفعية البيئي (ريح) — 1 = بلا انحراف إضافي.
+        /// يضاعف نصف قطر التشتت في <see cref="ExplosionSystem"/>.
+        /// </summary>
+        public float ArtilleryDispersionFactor { get; init; } = 1f;
+
+        /// <summary>
+        /// انجراف المعنويات بالساعة من البيئة (حرارة/برد/عاصفة) — 0 = محايد.
+        /// سالب = ينهك، موجب = ظروف محفزة. يُضاف إلى انحراف الإمداد.
+        /// </summary>
+        public float MoraleDriftPerHour { get; init; } = 0f;
+
+        /// <summary>
+        /// سرعة الريح (م/ث) — تؤثر على انحراف المدفعية وعلى انجراف الدخان.
+        /// </summary>
+        public float WindSpeedMps { get; init; } = 0f;
+
+        /// <summary>اتجاه الريح (درجات، 0 = شمال).</summary>
+        public float WindDirectionDeg { get; init; } = 0f;
+
         /// <summary>بذرة العشوائية الحتمية.</summary>
         public ulong Seed { get; init; } = 12345UL;
 
@@ -44,6 +77,25 @@ namespace MaN.Simulation.Battle
 
         /// <summary>سقف وحدات لكل معركة (حماية من التباطؤ).</summary>
         public int MaxUnits { get; init; } = 2000;
+
+        /// <summary>
+        /// أبعاد ميدان ضباب الحرب (متر). صفر = تعطيل الضباب.
+        ///
+        /// **لماذا إعداد وليس قيمة داخلية؟** لأن المحاكاة لا تعرف أبعاد الخريطة
+        /// (لا Unity هنا)؛ الطبقة الأعلى (<c>BattleSceneController</c>) هي التي
+        /// تعرف امتداد DEM فتمرّره. التعطيل (0) يُبقي الاختبارات القائمة تعمل
+        /// بلا تغيير سلوك.
+        /// </summary>
+        public float FieldWidthMeters { get; init; } = 0f;
+
+        /// <summary>عمق ميدان ضباب الحرب (متر). صفر = مُشتق من العرض.</summary>
+        public float FieldDepthMeters { get; init; } = 0f;
+
+        /// <summary>مقاس خلية الضباب (متر). 50م = 256×256 خلية على 12 كم — 8KB/جانب.</summary>
+        public float FogCellSizeMeters { get; init; } = 50f;
+
+        /// <summary>هل ضباب الحرب مُفعّل؟ (يتطلب أبعاد ميدان صالحة)</summary>
+        public bool FogEnabled => FieldWidthMeters > 0f;
 
         public BattleSettings() { }
 
@@ -103,6 +155,36 @@ namespace MaN.Simulation.Battle
         /// <summary>مفاتيح مؤقتة لتحويل الإصابات (تفادي تخصيص في كل tick).</summary>
         private readonly List<int> _casualtyKeysScratch = new();
 
+        /// <summary>
+        /// شبكة ضباب الحرب لكل جانب (انظر <see cref="Vision.FogOfWarGrid"/>).
+        ///
+        /// **لماذا كانت غائبة؟** كانت الشبكة مكتوبة ومُختبرة (10 اختبارات في
+        /// VisionTests) لكن المحاكاة لم تُنشئها أبدًا — فلا ضباب حرب في اللعبة،
+        /// واللاعب يرى كل الأعداء. هذا الربط يُشغّل النظام كاملًا.
+        ///
+        /// **بلا تضاريس** لا يمكن مسح الضباب بالنقاط (SweepFog يحتاج
+        /// TerrainHeightField) — نستخدم دائرة كاملة حول كل وحدة بدلًا من ذلك.
+        /// </summary>
+        private FogOfWarGrid _fogFriendly;
+        private FogOfWarGrid _fogHostile;
+
+        /// <summary>نطاق المسح الافتراضي عندما لا تتوفر تضاريس (متر).</summary>
+        private const float FogFallbackRangeMeters = 800f;
+
+        /// <summary>
+        /// نظام الدعم الناري (null = لا مدفعية مسجّلة، فلا دعم).
+        ///
+        /// **لماذا اختياري؟** لأن كثيرًا من الاختبارات تبني معارك مشاة بلا
+        /// مدفعية؛ إجبار نظام دعم عليها يُغيّر نتائجها القائمة.
+        /// </summary>
+        private SupportSystem _support;
+
+        /// <summary>صور الوحدات لتمريرها لنظام الدعم (تُبنى عند الحاجة فقط).</summary>
+        private readonly List<SupportSystem.BattleUnitView> _supportTargetsScratch = new();
+
+        /// <summary>فهارس الوحدات المطابقة لصور الدعم (للإصابة الصحيحة).</summary>
+        private readonly List<int> _supportUnitIndices = new();
+
         private DeterministicRandom _random;
 
         // ── العدّادات ──
@@ -159,6 +241,138 @@ namespace MaN.Simulation.Battle
         /// <summary>تسلسل حتمي للـ Replay (يُستخرج عند كل tick).</summary>
         public ulong RandomState => _random.State;
 
+        // ── ضباب الحرب ──
+
+        /// <summary>شبكة ضباب حرب الجانب الصديق (null إن كان الضباب معطّلًا).</summary>
+        public FogOfWarGrid FogFor(Affiliation side) =>
+            side == Affiliation.Hostile ? _fogHostile : _fogFriendly;
+
+        /// <summary>هل يرى هذا الجانب الموقع الآن؟ (true إن كان الضباب معطّلًا).</summary>
+        public bool IsVisibleTo(Affiliation side, float eastMeters, float northMeters)
+        {
+            FogOfWarGrid fog = FogFor(side);
+            return fog == null || fog.IsVisibleAt(eastMeters, northMeters);
+        }
+
+        /// <summary>هل استُكشف هذا الموقع يومًا من هذا الجانب؟</summary>
+        public bool HasBeenSeenBy(Affiliation side, float eastMeters, float northMeters)
+        {
+            FogOfWarGrid fog = FogFor(side);
+            return fog == null || fog.HasBeenSeenAt(eastMeters, northMeters);
+        }
+
+        // ── الدعم الناري ──
+
+        /// <summary>نظام الدعم الناري (null = غير مسجّل).</summary>
+        public SupportSystem Support => _support;
+
+        /// <summary>هل الدعم الناري متاح؟</summary>
+        public bool HasSupport => _support != null && _support.IsAvailable;
+
+        /// <summary>
+        /// يسجّل سلاح مدفعية يمنح اللاعب/الذكاء القدرة على طلب دعم.
+        /// يُستدعى من طبقة الإعداد بعد بناء الجيش (يختار مدفعية من الوحدات).
+        ///
+        /// <paramref name="responseDelaySeconds"/> = 45 ث افتراضيًا (واقعي).
+        /// الطلب الفوري (0) مفيد للاختبارات فقط.
+        /// </summary>
+        public void RegisterSupport(
+            WeaponDefinition artilleryWeapon,
+            float responseDelaySeconds = 45f,
+            float dispersionMeters = 40f)
+        {
+            if (artilleryWeapon == null)
+            {
+                _support = null;
+                return;
+            }
+
+            // الانحراف البيئي يضاعف التشتت — هذا أول أثر فعلي للريح على القتال.
+            float dispersion = dispersionMeters *
+                               Math.Max(0.1f, _settings.ArtilleryDispersionFactor);
+
+            _support = new SupportSystem(
+                artilleryWeapon, responseDelaySeconds, dispersion);
+        }
+
+        /// <summary>
+        /// يطلب دعمًا ناريًا على موقع. يعيد false إن لم يكن الدعم مسجّلًا.
+        /// هذا ما كان ينقص <c>AiIntentKind.CallSupport</c>: نية بلا تنفيذ.
+        /// </summary>
+        public bool RequestSupport(int requesterId, Affiliation side,
+            float eastMeters, float northMeters, int shellCount = 4)
+        {
+            if (_support == null) return false;
+
+            bool accepted = _support.Request(
+                requesterId, side, eastMeters, northMeters, SimTimeSeconds, shellCount);
+
+            // ⚠️ لا نُطلق حدثًا من هنا. كل قيم BattleEventKind الموجودة
+            // (Suppressed/Casualties/Supplied) لها معنى قتالي/لوجستي محدد،
+            // وإعادة استخدامها لـ«طلب قصف» يضلّل الـ HUD (وحدة طالبة دعم
+            // تظهر «مثبَّتة» أو «أُعيد تزويدها»).
+            //
+            // بدلًا من ذلك: SupportSystem.PendingStrikes يحوي الطلبات المعلّقة
+            // مع أوقات وصولها — يقرأها الـ HUD مباشرة لعدّاد تنازلي.
+            return accepted;
+        }
+
+        /// <summary>
+        /// يُعالج الضربات المستحقة ويطبّق إصاباتها.
+        ///
+        /// **الترتيب:** بعد الاشتباك وقبل تقييم النتيجة — الضربة التي تقتل آخر
+        /// وحدة يجب أن تُنهي المعركة في نفس الـ tick لا في التالي.
+        /// </summary>
+        private void ResolveSupportStrikes()
+        {
+            if (_support == null || _support.PendingCount == 0) return;
+
+            _supportTargetsScratch.Clear();
+            _supportUnitIndices.Clear();
+
+            for (int i = 0; i < _units.Count; i++)
+            {
+                BattleUnit unit = _units[i];
+
+                // نستهدف الحيّ فقط — لا نُهدر حسابًا على مدمَّر.
+                if (unit.Combat.Strength <= 0) continue;
+
+                _supportTargetsScratch.Add(new SupportSystem.BattleUnitView(
+                    unit.EastMeters, unit.NorthMeters,
+                    unit.ArmorMm, unit.Combat.Strength));
+
+                _supportUnitIndices.Add(i);
+            }
+
+            if (_supportTargetsScratch.Count == 0) return;
+
+            _support.ResolveDue(
+                SimTimeSeconds,
+                _supportTargetsScratch,
+                ref _random,
+                ApplySupportCasualties);
+        }
+
+        /// <summary>callback من نظام الدعم: إصابة وحدة بفهرسها في نافذة الدعم.</summary>
+        private void ApplySupportCasualties(int supportIndex, int casualties)
+        {
+            if (supportIndex < 0 || supportIndex >= _supportUnitIndices.Count) return;
+            if (casualties <= 0) return;
+
+            int unitIndex = _supportUnitIndices[supportIndex];
+            if (unitIndex < 0 || unitIndex >= _units.Count) return;
+
+            BattleUnit unit = _units[unitIndex];
+
+            // نمرّ عبر التراكم نفسه المستخدم للنيران — نضمن مسارًا واحدًا
+            // لقيد الخسائر ولا نُكرّر منطق السقف والتقريب.
+            //
+            // ⚠️ لا نُطلق BattleEventKind.Casualties هنا: RealizeCasualties()
+            // تُطلقه عندما تُصرّف المتراكم إلى أعداد صحيحة (سطر ~901). إطلاقه
+            // في المكانين يُنتج حدثين لكل ضربة فيضاعف عدّادات HUD.
+            AccumulateAttrition(unit, casualties);
+        }
+
         // ── الإنشاء ──
 
         /// <summary>
@@ -169,6 +383,32 @@ namespace MaN.Simulation.Battle
             _settings = settings ?? new BattleSettings();
             _terrain = terrain;
             _random = new DeterministicRandom(_settings.Seed);
+
+            InitFog();
+        }
+
+        /// <summary>
+        /// ينشئ شبكتي الضباب إن كانت الأبعاد صالحة. يُستدعى من البانية فقط.
+        ///
+        /// لماذا جانب واحد لكل شبكة؟ لأن المعلومات ليست مشتركة: ما يراه الصديق
+        /// ليس ما يراه العدو. شبكة واحدة تشترك بينهما تُلغي فكرة «استطلاع».
+        /// </summary>
+        private void InitFog()
+        {
+            if (!_settings.FogEnabled)
+            {
+                _fogFriendly = null;
+                _fogHostile = null;
+                return;
+            }
+
+            float width = _settings.FieldWidthMeters;
+            float depth = _settings.FieldDepthMeters > 0f
+                ? _settings.FieldDepthMeters
+                : width;
+
+            _fogFriendly = new FogOfWarGrid(width, depth, _settings.FogCellSizeMeters);
+            _fogHostile = new FogOfWarGrid(width, depth, _settings.FogCellSizeMeters);
         }
 
         /// <summary>يضيف وحدة. يعيد false إذا تجاوز السقف.</summary>
@@ -299,6 +539,17 @@ namespace MaN.Simulation.Battle
             // ── 2. الاشتباك (كل tick — النيران مستمرة) ──
             RunEngagements(dt);
 
+            // ── 2.5 الدعم الناري ──
+            //    بعد الاشتباك وقبل الخسائر: الضربة التي تقتل آخر وحدة تُنهي
+            //    المعركة في نفس الـ tick لا في التالي. كانت CallSupport نية
+            //    تُسجَّل ولا تُنفَّذ — هذا موضع تنفيذها.
+            //
+            //    ⚠️ يتبعه RealizeCasualties **فورًا**: RunEngagements تُصرّف
+            //    المتراكم داخليًا (سطر ~792) قبل أن يعمل الدعم، وإلا بقيت
+            //    إصابات الضربة في المتراكم tickًا كاملًا وظهرت متأخرة.
+            ResolveSupportStrikes();
+            RealizeCasualties();
+
             // ── 3. الخسائر والتصنيف ──
             RunCasualtyResolution();
 
@@ -395,6 +646,57 @@ namespace MaN.Simulation.Battle
                 {
                     observer.TargetUnitId = -1;
                     observer.TargetConfidence = 0f;
+                }
+            }
+
+            // ── ضباب الحرب: مسح ما تراه كل وحدة فعّالة ──
+            SweepFogForAll();
+        }
+
+        /// <summary>
+        /// يُحدّث شبكتي الضباب من مواقع الوحدات الفعّالة.
+        ///
+        /// **الترتيب مهم:** <c>ClearVisible</c> أولًا ثم المسح — وإلا بقيت خلايا
+        /// من الدورة السابقة «مرئية» زورًا بعد مغادرة الوحدة.
+        ///
+        /// **بلا تضاريس** نمسح دائرة كاملة حول كل وحدة بنطاقها الفعلي. مع
+        /// التضاريس نستخدم <see cref="DetectionSystem.SweepFog"/> التي تحسب
+        /// LoS لكل خلية (أغلى وأدق).
+        ///
+        /// **الأداء:** الدورة كل 0.5 ث لا كل tick، والتمثيل bit-packed — المسح
+        /// الكامل على 12 كم/50م (57,600 خلية) أرخص من تصفير مكتبة عرض.
+        /// </summary>
+        private void SweepFogForAll()
+        {
+            if (_fogFriendly == null && _fogHostile == null) return;
+
+            _fogFriendly?.ClearVisible();
+            _fogHostile?.ClearVisible();
+
+            bool hasTerrain = _terrain != null && !_terrain.IsEmpty;
+
+            for (int i = 0; i < _activeScratch.Count; i++)
+            {
+                BattleUnit unit = _activeScratch[i];
+                FogOfWarGrid fog = FogFor(unit.Side);
+                if (fog == null) continue;
+
+                float range = DetectionSystem.EffectiveRange(
+                    unit.VisualRangeMeters, _settings.VisibilityFactor);
+
+                if (hasTerrain)
+                {
+                    DetectionSystem.SweepFog(
+                        fog, _terrain,
+                        unit.EastMeters, unit.NorthMeters,
+                        1.7f,                       // ارتفاع العين (مشاة)
+                        range,
+                        blockers: true);
+                }
+                else
+                {
+                    // لا تضاريس (اختبارات، خريطة مستوية): دائرة كاملة.
+                    fog.MarkCircleVisible(unit.EastMeters, unit.NorthMeters, range);
                 }
             }
         }
@@ -612,7 +914,9 @@ namespace MaN.Simulation.Battle
             float ammunition = SupplyModel.AmmoEffectiveness(attacker.Combat.AmmoRatio);
             if (ammunition <= 0f) return 0f;
 
-            return _settings.VisibilityFactor * ammunition;
+            // الرؤية (كشف) × الدقة البيئية (إصابة) × الذخيرة.
+            // AccuracyFactor كان يُحسب في BattleEnvironment ولا يصل هنا أبدًا.
+            return _settings.VisibilityFactor * _settings.AccuracyFactor * ammunition;
         }
 
         // ── النظام 3: الخسائر والانهيار ──
@@ -725,8 +1029,16 @@ namespace MaN.Simulation.Battle
                 bool underFire = unit.IsFiring || IsBeingEngaged(unit);
                 bool hasCommander = HasNearbyCommander(unit);
 
-                // منقطع الإمداد يزيد الانحراف المعنوي
+                // منقطع الإمداد يزيد الانحراف المعنوي.
+                // ملاحظة: MoraleModel يضرب في deltaTime (معنويات/ثانية)، والقيمة
+                // الأصلية -0.09 كانت تُعطي -0.18/ث فعليًا عند dt=0.5 — نُبقيها
+                // كما هي حرفيًا لئلا نغيّر معايرة قائمة بلا قياس.
                 float supplyDrift = _outOfSupply.Contains(unit.Id) ? -0.09f : 0f;
+
+                // انجراف بيئي: الحقل بالساعة ← لكل ثانية.
+                // كان BattleEnvironment.MoraleDriftPerHour يُحسب ولا يُقرأ أبدًا.
+                // مثال: -18/ساعة = -0.005/ثانية = -5 نقاط معنويات في 1000 ثانية.
+                float weatherDrift = _settings.MoraleDriftPerHour / 3600f;
 
                 MoraleModel.Apply(
                     ref unit.Combat,
@@ -734,7 +1046,7 @@ namespace MaN.Simulation.Battle
                     underFire,
                     hasCommander,
                     Ballistics.TrainingFactor(unit.Training),
-                    environmentDrift: supplyDrift,
+                    environmentDrift: supplyDrift + weatherDrift,
                     cohesionTarget: 0.85f);
 
             }
