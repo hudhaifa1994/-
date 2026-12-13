@@ -16,7 +16,7 @@
 | `docs/00-GDD/Maaret-AlNar-GDD-v1.0-ar.md` | ✅ | 12 قسمًا، ~55 KB |
 | `docs/10-Architecture/Technical-Architecture-v1.0-ar.md` | ✅ | 22 قسمًا |
 | `docs/90-Reference/Licensing-and-Compliance-ar.md` | ✅ | 10 أقسام + 10 مصادر |
-| `docs/90-Reference/Historical-Battles-Catalog-ar.md` | ✅ | 12 معركة |
+| `docs/90-Reference/Historical-Battles-Catalog-ar.md` | ✅ | 15 سيناريو (12 تاريخي + 3 يمني) |
 | `docs/90-Reference/AAR-Template-ar.md` | ✅ | 12 قسمًا |
 | `assets/schemas/scenario.schema.json` | ✅ | Draft-07 |
 | `assets/schemas/savegame.schema.json` | ✅ | Draft-07 |
@@ -45,11 +45,11 @@
 ## المرحلة 1: إعداد المشروع والخريطة الحقيقية
 
 ### الهدف
-مشروع Unity قابل للتشغيل يُحمِّل مربع 5×5 كم حول العلمين (30.83°N, 28.95°E) مع تضاريس حقيقية، وتحويل إحداثيات جغرافية ↔ Unity، واختبار أداء أساسي.
+مشروع Unity قابل للتشغيل يُحمِّل مربع 8×8 كم حول **الحديدة، اليمن (14.7950°N, 42.9530°E)** — مع بدائل تعز (جبلي) ومأرب (صحراوي) — مع تضاريس حقيقية، وتحويل إحداثيات جغرافية ↔ Unity، واختبار أداء أساسي.
 
 ### المخرجات المتوقعة
 - مشروع `unity/MaaretAlNar` مع `manifest.json` (قسم 1.3 في البنية).
-- `CesiumGeoreference` (أصل = العلمين) + `Cesium3DTileset` (اختياري) أو `OpenStreetMapProvider`.
+- `CesiumGeoreference` (أصل = الحديدة) + `Cesium3DTileset` (اختياري عبر ion) أو `OpenStreetMapProvider`.
 - `DemImporter` + `HeightmapBuilder` + `MapAnchor` + `Wgs84ToEnu` + `FloatingOrigin`.
 - مشهد `Battle.unity` مع Terrain 5×5 كم.
 - اختبارات: `GeoMathTests` (تحويلات)، `MapLoadTests` (تحميل ناجح).
@@ -269,12 +269,13 @@ Build Windows x64 (IL2CPP)، حزمة إصدار، دليل مستخدم، وت�
 
 ---
 
-## الأسئلة الثلاثة (نهائي)
-1. **الهدف الإنتاجي:** تجاري أم بحث/تدريب؟
-2. **الساحة الافتراضية:** العلمين 1942؟
-3. **التعدد:** فرد فقط أم Netcode من البداية؟
+## الأسئلة الثلاثة (مُجابة — 2026-12-13)
+1. **الهدف الإنتاجي:** ✅ **بحث/تدريب داخلي، غير تجاري** (ADR-004) → Cesium ion Community + Google عبر ion مسموحان.
+2. **الساحة الافتراضية:** ✅ **اليمن — الحرب الحديثة** (ADR-006) → الحديدة (افتراضي)، تعز، مأرب.
+3. **التعدد:** ✅ **فردي + تخطيط Netcode** (ADR-005) → فصل Command/State، لا تنفيذ شبكي قبل المرحلة 10.
 
-## الافتراضات إن لم تُجب
-- **تجاري** → المسار المفتوح + Cesium self-hosted/بيانات مفتوحة.
-- **العلمين 1942** → Cesium origin ثابت.
-- **فردي** → لا Netcode حتى المرحلة 10.
+## معايير قبول إضافية للمرحلة 1 (بعد قرار اليمن)
+- [ ] تحميل **الحديدة 8×8 كم** بنجاح مع DEM مفتوح.
+- [ ] التبديل إلى **تعز** (جبلي) دون تعديل كود — فقط تغيير `MapAnchor`.
+- [ ] التبديل إلى **مأرب** (صحراوي) والتحقق من أداء NavMesh على تضاريس مختلفة.
+- [ ] خريطة حرارة أولية (ارتفاعات/عوائق) تعكس الطابع الساحلي/الجبلي.

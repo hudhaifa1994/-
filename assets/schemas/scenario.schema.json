@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft-07/schema#",
   "$id": "https://maaret-alnar.example/schemas/scenario.schema.json",
   "title": "BattleScenario",
-  "description": "سيناريو معركة كامل: الساحة، الطقس، الجيشان، الميزانية، الاستراتيجيات، مناطق الانتشار.",
+  "description": "سيناريو معركة كامل: الساحة، الطقس، الجيشان، الميزانية، الاستراتيجيات، مناطق الانتشار. الساحات الجاهزة: اليمن الحديثة (الحديدة 14.7950N/42.9530E افتراضي، تعز 13.5790N/44.0200E، مأرب 15.4700N/45.3300E) + 12 سيناريو تاريخيًا.",
   "type": "object",
   "required": [
     "schemaVersion",
@@ -94,12 +94,14 @@
             "width": {
               "type": "number",
               "minimum": 1,
-              "maximum": 20
+              "maximum": 20,
+              "description": "العرض كم — الافتراضي للحديدة: 8"
             },
             "height": {
               "type": "number",
               "minimum": 1,
-              "maximum": 20
+              "maximum": 20,
+              "description": "الارتفاع كم — الافتراضي للحديدة: 8"
             }
           }
         },

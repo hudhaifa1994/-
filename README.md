@@ -18,7 +18,7 @@
 | [`docs/10-Architecture/Technical-Architecture-v1.0-ar.md`](docs/10-Architecture/Technical-Architecture-v1.0-ar.md) | البنية المعمارية التقنية، مخطط المجلدات، مخططات النظام، جداول البيانات الرئيسية، حزم UPM، ميزانية الأداء، خطة المخاطر |
 | [`docs/20-Phases/Phase-0-Plan-ar.md`](docs/20-Phases/Phase-0-Plan-ar.md) | خطة المرحلة 0 + مخطط المراحل 0–10 مع المخرجات ومعايير القبول لكل مرحلة |
 | [`docs/90-Reference/Licensing-and-Compliance-ar.md`](docs/90-Reference/Licensing-and-Compliance-ar.md) | **وثيقة الترخيص والامتثال** — قيود Cesium ion وGoogle 3D Tiles والأصول، مع مسارات بديلة |
-| [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 12 معركة تاريخية موثقة بإحداثياتها وخططها وتصنيفها |
+| [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 15 سيناريو (12 تاريخيًا + 3 ساحات يمنية حديثة) بإحداثياتها وخططها وتصنيفها |
 | [`docs/90-Reference/AAR-Template-ar.md`](docs/90-Reference/AAR-Template-ar.md) | قالب مراجعة ما بعد المعركة (After Action Review) |
 | [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…010)** — قراراتك الثلاثة موثّقة هنا |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
@@ -34,7 +34,7 @@
    - الاسم: `Cesium` · الرابط: `https://unity.pkg.cesium.com` · النطاق: `com.cesium.unity`
 5. **انسخ `Packages/manifest.json`** من القسم 7 في وثيقة البنية إلى مشروعك (أو أضف الحزم يدويًا بالترتيب).
 6. **تحقق من الأداء:** فعّل **Entities 1.5 + Burst** أولًا قبل أي كود ECS — ستحتاجها في المرحلة 4/5.
-7. **في المرحلة 1** سنضيف `CesiumGeoreference` + `Cesium3DTileset` ونضع أصل الإحداثيات على **العلمين، العلمين، مصر (30.8300°N, 28.9500°E)** — ساحة معركة العلمين الأولى (1–27 يوليو 1942).
+7. **في المرحلة 1** سنضيف `CesiumGeoreference` + `Cesium3DTileset` ونضع أصل الإحداثيات على **الحديدة، اليمن (14.7950°N, 42.9530°E)** — ساحة الحرب الحديثة (اليمن)، وبديلًا **تعز (جبلي)** و**مأرب (صحراوي)**.
 
 ---
 
@@ -97,7 +97,7 @@
 | # | السؤال | القرار |
 |---|---|---|
 | 1 | الهدف الإنتاجي | **بحث/تدريب داخلي، غير تجاري** → Cesium ion Community مسموح، وGoogle 3D Tiles عبر Cesium ion (1,000 root/شهر) مع الإسناد. التفاصيل في **ADR-004** |
-| 2 | الساحة الافتراضية | **ساحة أخرى — بانتظار التسمية** → `MapAnchor` إعداد (lat/lon/heading) بلا hardcode. الافتراضي المؤقت للاختبار: العلمين. **ADR-006 معلّق** |
+| 2 | الساحة الافتراضية | **اليمن — الحرب الحديثة** → 3 مناطق: الحديدة (ساحلي)، تعز (جبلي)، مأرب (صحراوي). الافتراضي للمرحلة 1: الحديدة 8×8 كم. **ADR-006 معتمد** |
 | 3 | اللعب الجماعي | **مؤجل مع تخطيط معماري** → فصل Command/State، أوامر قابلة للإرسال، بدون Netcode حتى المرحلة 9+. **ADR-005** |
 
 📄 السجل الكامل: [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md)

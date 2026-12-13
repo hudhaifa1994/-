@@ -640,6 +640,17 @@ AdvisorService (Gameplay)
 | `GoogleTilesProvider` | خيار اختياري | قيود EEA/شروط Google (وثيقة الامتثال) |
 | `OfflineProvider` | بيانات محلية | DEM + صور محزّمة مسبقًا |
 
+### 10.3.1 الساحات اليمنية (ADR-006) — إعداد MapAnchor
+| الساحة | Lat | Lon | Heading | SizeKm | الطابع |
+|---|---|---|---|---|---|
+| **الحديدة** (افتراضي للمرحلة 1) | 14.7950 | 42.9530 | 0 | 8×8 | ساحلي/حضري، ميناء، كثبان |
+| **تعز** | 13.5790 | 44.0200 | 0 | 7×7 | جبلي، مضايق، قرى |
+| **مأرب/الجوف** | 15.4700 | 45.3300 | 0 | 10×10 | صحراوي، كثبان، طرق طويلة |
+- **لا hardcode:** `MapAnchor` ScriptableObject/JSON يحمل (lat, lon, headingDeg, sizeKm, provider).
+- **التبديل بين الساحات** = تغيير asset واحد، دون تعديل كود أو مشهد.
+- **البيانات:** OSM + Copernicus DEM GLO-30. الحدود البحرية تُعالج بـ WaterMask (لا NavMesh فوق الماء).
+- **لاحظ:** الحديدة ساحلية → يجب معالجة ارتفاع مستوى البحر (0m) والمدى المائي، وتعطيل الـ physics تحت الماء.
+
 ### 10.4 التضاريس
 - **DEM:** Copernicus GLO-30 (30م) أو SRTM (30م). تُحمَّل كـ `.raw`/`.bin` وتُبنى `NativeArray<float>`.
 - **Heightmap Unity Terrain:** تُبنى ديناميكيًا (512–2048 دقة) مع `TerrainData.SetHeightsDelayLOD`.
