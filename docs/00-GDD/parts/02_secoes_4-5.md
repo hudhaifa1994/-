@@ -77,7 +77,7 @@
 - "ماذا لو" (What-if) — نقاط قرار يحددها اللاعب.
 - مراجع تاريخية (كتب/مصادر) لكل معركة.
 
-> التفاصيل الكاملة في [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](../90-Reference/Historical-Battles-Catalog-ar.md).
+> التفاصيل الكاملة في [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](../../90-Reference/Historical-Battles-Catalog-ar.md).
 
 ### 5.4 علاقة الطبقات الثلاث
 ```
