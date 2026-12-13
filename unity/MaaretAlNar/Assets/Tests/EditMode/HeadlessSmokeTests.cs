@@ -143,8 +143,22 @@ namespace MaN.Tests.EditMode
         {
             BattleSimulation sim = NewSimulation();
 
+            // حرس: محاكاة فارغة تُعلن تعادلًا في أول tick (يثبّته
+            // Battle_EmptyField_EndsAsDraw)، فتصير «10 ticks» مستحيلة.
+            // وحدتان متباعدتان 5 كم — خارج مدى الكشف (1500م) والسلاح (800م) —
+            // تُبقي المعركة جارية بلا اشتباك، فنقيس خطوة الوقت وحدها.
+            // AddUnit يعيد false عند تصادم المعرّف (name.GetHashCode() & 0x7FFFFFF).
+            // بلا هذا الحرس، تصادم نادر يُسقط وحدةً فينتهي الاختبار بتعادل مبكر
+            // برسالة «الزمن خاطئ» لا «الوحدة لم تُضف».
+            Assert.IsTrue(sim.AddUnit(Line("step-blue", Affiliation.Friendly, 10, 0f, 0f)),
+                "فشلت إضافة الوحدة الزرقاء — لا يمكن قياس الزمن");
+            Assert.IsTrue(sim.AddUnit(Line("step-red", Affiliation.Hostile, 10, 0f, 5000f)),
+                "فشلت إضافة الوحدة الحمراء — لا يمكن قياس الزمن");
+
             for (int i = 0; i < 10; i++) sim.Tick();
 
+            Assert.IsFalse(sim.IsFinished,
+                "المعركة انتهت قبل الـ tick العاشر — القياس باطل");
             Assert.AreEqual(10, sim.TicksExecuted);
             Assert.AreEqual(0.5f, sim.SimTimeSeconds, 1e-5f,
                 "10 ticks × 0.05s يجب أن تساوي 0.5s بالضبط");

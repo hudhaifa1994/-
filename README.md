@@ -37,7 +37,8 @@
 | [`docs/20-Phases/Unity-Full-Run-Guide-ar.md`](docs/20-Phases/Unity-Full-Run-Guide-ar.md) | **دليل التشغيل الكامل على Unity — من الصفر إلى معركة بمستشار** ⭐ — 14 قسمًا: الاستنساخ، فتح المشروع، توليد كل البيانات عبر قوائم `MaN`، المعالج، المعركة، AI، المستشار، الاختبارات، البناء، 14 مشكلة وحلولها |
 | [`docs/20-Phases/Phase-7-Setup-Guide-ar.md`](docs/20-Phases/Phase-7-Setup-Guide-ar.md) | **إعداد المرحلة 7** — بنية المستشار، الكواشف الخمسة، تشغيل الاختبارات و 6 سكربتات تحقق، الاستخدام في المشهد، 7 أعراض وحلولها، كيف يُضاف Online لاحقًا |
 | [`docs/20-Phases/Phase-7-Report-ar.md`](docs/20-Phases/Phase-7-Report-ar.md) | **تقرير المرحلة 7** — 3 عيوب حقيقية اكتشفها التحقق (JSON متسامح، خرق العقود، ترتيب ثغرات)، إثبات «قابلة للتطوير»، 903 تحقق رقمي |
-| [`tools/verify/`](tools/verify/) | سكربتات التحقق العددي — ترجمة بايثون لمنطق المرحلة 7 + مطابقة `jsonschema` الحقيقي |
+| [`docs/20-Phases/Headless-Smoke-Tests-Report-ar.md`](docs/20-Phases/Headless-Smoke-Tests-Report-ar.md) | **تشغيل `HeadlessSmokeTests`** — 8/8 منطقيًا بعد إصلاح عطل في الاختبار 3 (محاكاة فارغة تُعلن تعادلًا فلا زمن يُقاس)، تصريح صريح بأن C# لم يُجمَّع |
+| [`tools/verify/`](tools/verify/) | سكربتات التحقق العددي — ترجمة بايثون لمنطق المرحلة 7 + مطابقة `jsonschema` الحقيقي + محرّك `headless_smoke_engine.py` (8 اختبارات دخان) |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
