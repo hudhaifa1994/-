@@ -230,6 +230,92 @@ def test_weather():
 
 # ═══════════════ 4. انحدار ═══════════════
 
+
+def test_command():
+    print("\n═══ 5. نظام القيادة (كان ميتًا كليًا) ═══")
+
+    def run(units, ticks=400):
+        sim = E.BattleSimulation(E.BattleSettings(seed=99))
+        for u in units:
+            sim.add_unit(u)
+        for _ in range(ticks):
+            sim.tick()
+        return sim
+
+    def mk(uid, name, side, strg, e, n, cmd=False):
+        u = E.Unit(uid, name, side, strg, e, n, E.smoke_rifle())
+        u.is_command = cmd
+        return u
+
+    # ── Command_LevelIsComputed ──
+    sim = run([mk(1, "f", "Friendly", 100, 0, 0),
+               mk(2, "h", "Hostile", 100, 3000, 3000),
+               mk(3, "fc", "Friendly", 20, 2000, 2000, True),
+               mk(4, "hc", "Hostile", 20, 3500, 3500, True)])
+    check("Command_LevelIsComputed",
+          sim.command_levels.get(1) == "Radio",
+          f"وحدة على 2.8كم من قائدها = Radio (حصلنا: {sim.command_levels.get(1)})")
+
+    # ── Command_NoCommanderIsLeaderless ──
+    #   توازن 1 ضد 1 ضروري: إضافة قائد معادٍ يجعل 2 ضد 1 فيُحسم
+    #   الميدان بالسيادة قبل أن يُقيَّم مستوى القيادة.
+    sim = run([mk(1, "f", "Friendly", 100, 0, 0),
+               mk(2, "h", "Hostile", 100, 3000, 3000)])
+    check("Command_NoCommanderIsLeaderless",
+          sim.command_levels.get(1) == "Leaderless",
+          f"بلا أي قائد = Leaderless (حصلنا: {sim.command_levels.get(1)})")
+
+    # ── Command_DirectAtVoiceRange ──
+    sim = run([mk(1, "f", "Friendly", 100, 0, 0),
+               mk(2, "h", "Hostile", 100, 3000, 3000),
+               mk(3, "fc", "Friendly", 20, 0, 150, True),
+               mk(4, "hc", "Hostile", 20, 3500, 3500, True)])
+    check("Command_DirectAtVoiceRange",
+          sim.command_levels.get(1) == "Direct",
+          f"قائد على 150م (≤300) = Direct (حصلنا: {sim.command_levels.get(1)})")
+
+    # ── Command_JammingForcesAutonomous ──
+    #   القائد المعادي على 900م من الوحدة (#1) — داخل 1200م.
+    #   القائد الصديق على 2000م — داخل الراديو لكن التشويش يسبقه.
+    sim = run([mk(1, "f", "Friendly", 100, 0, 0),
+               mk(2, "h", "Hostile", 100, -5000, 3000),
+               mk(3, "fc", "Friendly", 20, 2000, 0, True),
+               mk(4, "hc", "Hostile", 20, 900, 0, True)])   # 900م < 1200م
+    check("Command_JammingForcesAutonomous",
+          sim.command_levels.get(1) == "Autonomous",
+          f"قائد معادٍ على 900م = تشويش → Autonomous (حصلنا: {sim.command_levels.get(1)})")
+
+    # ── Command_AccuracyFactorDiffers ──
+    direct = E.comms_accuracy_factor("Direct")
+    radio = E.comms_accuracy_factor("Radio")
+    auto = E.comms_accuracy_factor("Autonomous")
+    check("Command_AccuracyFactorDiffers",
+          direct == 1.0 and radio < direct and auto < radio,
+          f"Direct {direct} > Radio {radio} > Autonomous {auto}")
+
+    # ── Command_MoraleDriftDiffers ──
+    check("Command_MoraleDriftDiffers",
+          E.comms_morale_drift("Direct") > E.comms_morale_drift("Radio")
+          > E.comms_morale_drift("Autonomous"),
+          "انجراف المعنويات يتدرّج مع جودة القيادة")
+
+    # ── Command_AffectsBattleOutcome ──
+    #   بلا قائد صديق: سقوط القيادة يُنهي المعركة لصالح العدوّ.
+    #   مع قائد: المعركة مستمرة.
+    without = run([mk(1, "f", "Friendly", 100, 0, 0),
+                   mk(2, "h", "Hostile", 100, 3000, 3000),
+                   mk(4, "hc", "Hostile", 20, 3500, 3500, True)])
+
+    with_c = run([mk(1, "f", "Friendly", 100, 0, 0),
+                  mk(2, "h", "Hostile", 100, 3000, 3000),
+                  mk(3, "fc", "Friendly", 20, 2000, 2000, True),
+                  mk(4, "hc", "Hostile", 20, 3500, 3500, True)])
+
+    check("Command_AffectsBattleOutcome",
+          without.outcome == "HostileVictory" and with_c.outcome == "InProgress",
+          f"بلا قائد: {without.outcome} · مع قائد: {with_c.outcome}")
+
+
 def test_regression():
     print("\n═══ 4. انحدار — الاختبارات القائمة ═══")
 
@@ -268,6 +354,7 @@ def main():
     test_fog()
     test_support()
     test_weather()
+    test_command()
     test_regression()
 
     passed = sum(1 for r in results if r["passed"])

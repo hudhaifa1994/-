@@ -227,6 +227,18 @@ namespace MaN.Simulation.Ai
                     // يُسجّل دائمًا لكنه مقيَّد بعدّاد تهدئة في الشجرة (15 ث)
                     // فلا يُغرق السجل.
                     Record(unit, intent);
+
+                    // ⚠️ كان هذا `break` وحده: النية تُكتب في السجل ولا تصل
+                    //    إلى SupportSystem. النتيجة: الميزة معلنة في GDD
+                    //    وموجودة في SupportSystem، لكن لا شيء يستدعيها في
+                    //    التشغيل الفعلي — اختبارات SupportSystem تنجح لأنها
+                    //    تستدعي RequestSupport مباشرة.
+                    //
+                    //    الآن: تُترجم النية إلى طلب قصف على موقع الهدف إن كان
+                    //    الدعم مسجّلًا وكان الهدف معلومًا وحاضرًا في الميدان.
+                    //    الطلب يمرّ بقيد _maxPending وبتأخير الاستجابة
+                    //    فعليًا — لا نُنشئ مسارًا موازيًا.
+                    TryExecuteSupport(unit, intent);
                     break;
             }
 
@@ -239,6 +251,57 @@ namespace MaN.Simulation.Ai
             _changesThisCycle++;
             _log.Add(_context.TimeSeconds, unit.Id, unit.DisplayName,
                 intent.Kind, intent.Reason);
+        }
+
+        /// <summary>
+        /// يُترجم نية <see cref="AiIntentKind.CallSupport"/> إلى طلب قصف فعلي
+        /// على موقع الهدف المحدد.
+        ///
+        /// **لماذا هنا؟** لأن <see cref="AiDirector"/> هو الطبقة الوحيدة التي
+        /// تملك الوحدة (مع جانبها وموقعها) وتملك <see cref="BattleSimulation"/>
+        /// (مالكة <see cref="SupportSystem"/>). إضفاء المنطق في الشجرة مستحيل:
+        /// الشجرة لا ترى سوى <see cref="IAiUnitView"/> ولا تعرف إحداثيات العدو
+        /// إلا عبر <c>TargetUnitId</c>.
+        ///
+        /// **شروط الصحة** (كلها لازمة، وإلا فالنية تبقى سطرًا في السجل):
+        ///   1. الدعم مسجّل (سلاح مدفعية موجود) — وإلا <c>RequestSupport</c> تعيد false.
+        ///   2. للوحدة هدف صالح (<c>TargetUnitId &gt; 0</c>).
+        ///   3. الهدف ما زال حيًّا وحاضرًا في <see cref="BattleSimulation.Units"/>
+        ///      — لا نقصف وحدة دُمِّرت بين دورتي تقييم.
+        ///   4. الهدف من جانب معادٍ — حماية من خطأ في الشجرة يقصف الأصدقاء.
+        ///
+        /// **لا نتحقق من الرؤية:** مقصود (انظر <see cref="SupportSystem.Request"/>):
+        /// القائد يقصف إحداثيات يعرفها ولو فقد الرؤية الآن.
+        /// </summary>
+        /// <returns>true إن قُبل الطلب.</returns>
+        private bool TryExecuteSupport(BattleUnit unit, in AiIntent intent)
+        {
+            int targetId = intent.TargetUnitId;
+
+            if (targetId <= 0) return false;
+
+            BattleUnit target = null;
+
+            IReadOnlyList<BattleUnit> all = _battle.Units;
+
+            for (int i = 0; i < all.Count; i++)
+            {
+                BattleUnit candidate = all[i];
+
+                if (candidate.Id != targetId) continue;
+
+                target = candidate;
+                break;
+            }
+
+            // الهدف مات أو خرج من الميدان بين التقييم والتنفيذ.
+            if (target == null || target.Combat.Strength <= 0) return false;
+
+            // لا نقصف الأصدقاء — حماية صريحة، لا اعتماد على صحة الشجرة.
+            if (target.Side == unit.Side) return false;
+
+            return _battle.RequestSupport(
+                unit.Id, unit.Side, target.EastMeters, target.NorthMeters);
         }
 
         /// <summary>

@@ -126,6 +126,91 @@ def morale_accuracy_factor(morale):
     return lerp(0.4, 1.0, clamp01(morale / 70.0))
 
 
+# ═══════════════ CommsSystem (حرفي من CommsSystem.cs) ═══════════════
+# أُضيف بعد تدقيق كشف أن نظام القيادة كان ميتًا كليًا: الدوال الست
+# موجودة في C# ومُختبَرة وحدويًا، لكن لا شيء في المحاكاة يستدعيها.
+RADIO_RANGE_METERS = 5000.0
+VOICE_RANGE_METERS = 300.0
+JAMMED_RANGE_METERS = 1200.0
+
+# CommsSystem.CommandLevel
+LEVEL_DIRECT = "Direct"
+LEVEL_RADIO = "Radio"
+LEVEL_AUTONOMOUS = "Autonomous"
+LEVEL_LEADERLESS = "Leaderless"
+
+
+def comms_evaluate(distance, commander_alive, radio_operational,
+                   jammed, direct_vision):
+    """CommsSystem.Evaluate — ترتيب الفحوص حرفي (سطر 54-72)."""
+    if not commander_alive:
+        return LEVEL_LEADERLESS
+    if direct_vision and distance <= VOICE_RANGE_METERS:
+        return LEVEL_DIRECT
+    if not radio_operational:
+        return LEVEL_AUTONOMOUS
+    if jammed and distance < JAMMED_RANGE_METERS:
+        return LEVEL_AUTONOMOUS
+    return LEVEL_RADIO if distance <= RADIO_RANGE_METERS else LEVEL_AUTONOMOUS
+
+
+def comms_accuracy_factor(level):
+    """CommsSystem.AccuracyFactor"""
+    return {LEVEL_DIRECT: 1.0,
+            LEVEL_RADIO: 0.92,
+            LEVEL_AUTONOMOUS: 0.78}.get(level, 0.65)
+
+
+def comms_morale_drift(level):
+    """CommsSystem.MoraleDriftPerSecond"""
+    return {LEVEL_DIRECT: 0.02,
+            LEVEL_RADIO: 0.0,
+            LEVEL_AUTONOMOUS: -0.05}.get(level, -0.12)
+
+
+# ═══════════════ MoraleModel (حرفي من MoraleModel.cs) ═══════════════
+MIN_MORALE = 0.0
+MAX_MORALE = 100.0
+RECOVERY_RATE = 0.9
+BREAK_THRESHOLD = 20.0
+CASUALTY_BREAK_THRESHOLD = 0.40
+CASUALTY_MORALE_COEFF = 4.0
+RADIO_RANGE_METERS = 5000.0      # CommsSystem.cs:22
+SUPPRESSION_MORALE_COEFF = 0.45
+LEADERLESS_MORALE_COEFF = 0.55
+
+
+def morale_update(morale, casualty_ratio, suppression, dt,
+                  under_fire, has_commander, training_f, environment_drift):
+    """MoraleModel.Update — ترجمة حرفية سطرًا بسطر."""
+    if dt <= 0:
+        return morale
+
+    # 1. الخسائر: تدهور تربيعي
+    if casualty_ratio > 0:
+        pressure = casualty_ratio * casualty_ratio * CASUALTY_MORALE_COEFF
+        morale -= pressure * dt
+
+    # 2. التثبيت بالنيران
+    if suppression > 0:
+        pressure = (suppression / 100.0) * SUPPRESSION_MORALE_COEFF
+        morale -= pressure * dt
+
+    # 3. القيادة
+    if not has_commander:
+        morale -= LEADERLESS_MORALE_COEFF * dt
+
+    # 4. البيئة
+    morale += environment_drift * dt
+
+    # 5. التعافي
+    if not under_fire and suppression < 20.0:
+        recovery = RECOVERY_RATE * training_f * (1.25 if has_commander else 0.8)
+        morale += recovery * dt
+
+    return clamp(morale, MIN_MORALE, MAX_MORALE)
+
+
 def suppression_accuracy_factor(suppression):
     """CombatState.cs:102-103 — lerp(1, 0.3, clamp01(s/100))"""
     return lerp(1.0, 0.3, clamp01(suppression / 100.0))
@@ -171,6 +256,8 @@ def resolve_tick(weapon, weapon_count, distance, combat, training,
 class BattleSettings:
     def __init__(self, seed=12345, max_units=2000, los=True, medical=True,
                  tick_rate=20, detection_interval=0.5, visibility=1.0,
+                 morale_interval=0.5, supply_interval=10.0,
+                 command_interval=2.0,
                  accuracy_factor=1.0, movement_factor=1.0,
                  artillery_dispersion_factor=1.0, morale_drift_per_hour=0.0,
                  wind_speed_mps=0.0, wind_direction_deg=0.0,
@@ -183,6 +270,9 @@ class BattleSettings:
         self.enable_medical = medical
         self.detection_interval = detection_interval
         self.visibility_factor = visibility
+        self.morale_interval = morale_interval
+        self.supply_interval = supply_interval
+        self.command_interval = command_interval
 
         # ── الأنظمة الموصولة حديثًا ──
         self.accuracy_factor = accuracy_factor
@@ -224,6 +314,7 @@ class Unit:
         self.target_id = -1
         self.visual_range = 1500.0
         self.weapon_count = strength
+        self.is_command = False
         self.training = "Regular"
         self.fired_recently = 0.0
 
@@ -436,6 +527,10 @@ class BattleSimulation:
         self.outcome = "InProgress"
         self.rng = DeterministicRandom(settings.seed)
         self.detection_accum = 0.0
+        self.morale_accum = 0.0
+        self.command_accum = 0.0
+        # مستوى القيادة لكل وحدة (نفس _commandLevels في C#)
+        self.command_levels = {}
 
         # ── ضباب الحرب (نفس منطق InitFog في C#) ──
         if settings.field_width_meters > 0:
@@ -498,22 +593,84 @@ class BattleSimulation:
         self.ticks += 1
 
         self.detection_accum += dt
+        self.morale_accum += dt
+        self.command_accum += dt
+
         run_detection = self.detection_accum >= self.s.detection_interval
+        run_morale = self.morale_accum >= self.s.morale_interval
+        run_command = self.command_accum >= self.s.command_interval
+
+        # الزمن المنقضي الفعلي **قبل** التصفير (نفس إصلاح العطل في C#)
+        morale_elapsed = self.morale_accum
+
         if run_detection:
             self.detection_accum = 0.0
+        if run_morale:
+            self.morale_accum = 0.0
+        if run_command:
+            self.command_accum = 0.0
 
         if run_detection:
             self._run_detection()
+
+        # القيادة بعد الكشف: تحتاج direct_vision من نتيجة الكشف
+        if run_command:
+            self._run_command()
 
         self._run_engagements(dt)
         self._resolve_support()    # ← الدعم الناري (كان CallSupport ميتًا)
         # الضربة تتراكم في accumulator؛ يجب «تصريفها» بعدها — في C#
         # RunCasualtyResolution تُنادى بعد الدعم في نفس الـ tick.
         self._realize_casualties()
-        self._apply_morale_drift(dt)
+
+        if run_morale:
+            self._run_morale(morale_elapsed)
+
         self._evaluate_outcome()   # ← تُنادى كل tick بلا حارس
 
+    def _run_command(self):
+        """RunCommand — ترجمة لـ BattleSimulation.RunCommand في C#."""
+        for u in self.units:
+            if u.state == "Destroyed":
+                self.command_levels.pop(u.id, None)
+                continue
+
+            nearest_commander = None
+            nearest_dist = float("inf")
+            nearest_enemy_commander = float("inf")
+
+            for o in self.units:
+                if o.id == u.id or not o.is_command or o.strength <= 0:
+                    continue
+                d = u.distance_to(o)
+                if o.side == u.side:
+                    if d < nearest_dist:
+                        nearest_dist, nearest_commander = d, o
+                elif d < nearest_enemy_commander:
+                    nearest_enemy_commander = d
+
+            commander_alive = nearest_commander is not None
+            within_radio = commander_alive and nearest_dist <= RADIO_RANGE_METERS
+            jammed = nearest_enemy_commander <= JAMMED_RANGE_METERS
+            radio_operational = within_radio and not jammed
+            direct_vision = (commander_alive
+                             and nearest_dist <= VOICE_RANGE_METERS)
+
+            self.command_levels[u.id] = comms_evaluate(
+                nearest_dist if commander_alive else float("inf"),
+                commander_alive, radio_operational, jammed, direct_vision)
+
+    def _command_accuracy(self, u):
+        """CommandAccuracyOf — 1.0 قبل أول تقييم."""
+        level = self.command_levels.get(u.id)
+        return 1.0 if level is None else comms_accuracy_factor(level)
+
     def _run_detection(self):
+        # ⚠️ الترتيب حاسم — نفس إصلاح C#:
+        #   كان _sweep_fog() في **النهاية** (بعد حلقة الاستهداف)، فيقرأ
+        #   الاستهداف ضباب الدورة السابقة. الآن: انظر ثم قرّر.
+        self._sweep_fog()
+
         active = [u for u in self.units if u.is_active]
         for u in self.units:
             u.has_los = False
@@ -535,6 +692,13 @@ class BattleSimulation:
                 if dist > rng and not firing:
                     continue
 
+                # ── ضباب الحرب: حجب ما لا نراه الآن ──
+                #   النيران تُفضح (كشف صوتي) فتُتجاوز البوابة عند firing.
+                fog = self.fog_for(observer.side)
+                if fog is not None and not firing and \
+                        not fog.is_visible_at(cand.east, cand.north):
+                    continue
+
                 # لا تضاريس: LoS سالك دائمًا ( _terrain == null )
                 confidence = 1.0 if dist <= rng else 0.5
                 if confidence <= 0.0:
@@ -546,9 +710,6 @@ class BattleSimulation:
                     best = cand
 
             observer.target_id = best.id if best else -1
-
-        # ضباب الحرب: مسح ما تراه كل وحدة فعّالة
-        self._sweep_fog()
 
     def _sweep_fog(self):
         """نفس logic SweepFogForAll في C#."""
@@ -618,10 +779,11 @@ class BattleSimulation:
             combat = {"ammo_ratio": a.ammo_ratio, "suppression": a.suppression,
                       "morale": a.morale}
 
-            # ComputeAccuracyMultiplier (BattleSimulation.cs:610-616)
+            # ComputeAccuracyMultiplier — الرؤية × البيئة × الذخيرة × القيادة
             acc_mult = (self.s.visibility_factor
                         * self.s.accuracy_factor
-                        * ammo_effectiveness(a.ammo_ratio))
+                        * ammo_effectiveness(a.ammo_ratio)
+                        * self._command_accuracy(a))
 
             cas, supp, rounds, ok = resolve_tick(
                 a.weapon, a.weapon_count, dist, combat, a.training, acc_mult, dt)
@@ -667,19 +829,56 @@ class BattleSimulation:
                 u.accumulator -= whole
                 u.strength = max(0, u.strength - whole)
 
-    def _apply_morale_drift(self, dt):
-        """انجراف المعنويات البيئي — MoraleDriftPerHour/3600 لكل ثانية.
-
-        في C# هذا داخل RunMorale كل 0.5ث. هنا نطبّق نفس المعدل كل tick
-        (المعدل متساوٍ: drift_per_sec × dt). البساطة لا تغيّر النتيجة.
+    def _run_morale(self, elapsed):
+        """نفس RunMorale في C# — تُنادى كل MoraleIntervalSeconds (0.5ث)
+        بـ**الزمن المنقضي** لا بـ dt. العطل الذي أُصلح في C#: كانت تُمرَّر
+        dt=0.05 فتعمل المعنويات بعُشر السرعة.
         """
-        if abs(self.s.morale_drift_per_hour) < 1e-9:
-            return
-        per_sec = self.s.morale_drift_per_hour / 3600.0
+        drift_per_sec = self.s.morale_drift_per_hour / 3600.0
+
         for u in self.units:
             if u.state == "Destroyed":
                 continue
-            u.morale = clamp(u.morale + per_sec * dt, 0.0, 100.0)
+
+            under_fire = (u.fired_recently > 0.0) or self._is_being_engaged(u)
+            has_commander = self._has_nearby_commander(u)
+
+            supply_drift = -0.09 if False else 0.0   # لا SetOutOfSupply في المحرّك المبسّط
+
+            casualty_ratio = (0.0 if u.initial <= 0
+                              else clamp01(1.0 - u.strength / u.initial))
+
+            # انجراف القيادة — CommsSystem.MoraleDriftPerSecond
+            command_drift = 0.0
+            level = self.command_levels.get(u.id)
+            if level is not None:
+                command_drift = comms_morale_drift(level)
+
+            u.morale = morale_update(
+                u.morale, casualty_ratio, u.suppression, elapsed,
+                under_fire, has_commander,
+                training_factor(u.training),
+                supply_drift + drift_per_sec + command_drift)
+
+            # التصنيف: انهيار عند معنويات ≤ 20 أو خسائر ≥ 40%
+            if u.strength <= 0:
+                u.state = "Destroyed"
+            elif u.morale <= BREAK_THRESHOLD or casualty_ratio >= CASUALTY_BREAK_THRESHOLD:
+                u.state = "Routed"
+
+    def _is_being_engaged(self, u):
+        return u.suppression > 0.0
+
+    def _has_nearby_commander(self, u):
+        """HasNearbyCommander — قائد حيّ على مسافة ≤ RadioRangeMeters."""
+        for other in self.units:
+            if other is u or other.side != u.side:
+                continue
+            if not other.is_command or not other.is_active:
+                continue
+            if u.distance_to(other) <= RADIO_RANGE_METERS:
+                return True
+        return False
 
     def _evaluate_outcome(self):
         friendly_active = sum(1 for u in self.units
@@ -706,6 +905,46 @@ class BattleSimulation:
             return
         if h_dom and not f_dom:
             self._finish("HostileVictory")
+            return
+
+        # ── انهيار معنوي جماعي (MoraleModel.BreakThreshold) ──
+        #   كان غائبًا من المحرّك: C# ينهي المعركة إذا هبط متوسط معنويات
+        #   جانب كامل إلى ≤ 20 بينما الجانب الآخر فوقه. بغيابه، كانت
+        #   المحاكاة تُطيل معارك أنهارت معنويًا — نتائج لا تطابق C#.
+        f_morale = [u.morale for u in self.units
+                    if u.side == "Friendly" and u.is_active]
+        h_morale = [u.morale for u in self.units
+                    if u.side == "Hostile" and u.is_active]
+
+        f_coh = (sum(f_morale) / len(f_morale)) if f_morale else 0.0
+        h_coh = (sum(h_morale) / len(h_morale)) if h_morale else 0.0
+
+        if f_coh <= BREAK_THRESHOLD and h_coh > BREAK_THRESHOLD:
+            self._finish("HostileVictory")
+            return
+        if h_coh <= BREAK_THRESHOLD and f_coh > BREAK_THRESHOLD:
+            self._finish("FriendlyVictory")
+            return
+
+        # ── سقوط كل قائد (C2 منهار) ──
+        #   HasLivingCommander: قائد حيّ (IsActive).
+        #   HasFieldedCommander: أُدخل قائد لهذا الجانب أصلًا (حيًّا أو ميتًا).
+        #
+        #   ⚠️ القيد `*_had_c2` ضروري: بدونه تنتهي أي معركة بلا وحدات
+        #   قيادة فورًا بـ«سقوط قيادة» — قبل أن تُطلق رصاصة. جيش لم يدخل
+        #   له قائد أصلًا يقاتل Autonomous بحكم التصميم، ولا «سقطت» قيادته.
+        f_c2 = any(u.side == "Friendly" and u.is_command and u.is_active
+                   for u in self.units)
+        h_c2 = any(u.side == "Hostile" and u.is_command and u.is_active
+                   for u in self.units)
+        f_had_c2 = any(u.side == "Friendly" and u.is_command for u in self.units)
+        h_had_c2 = any(u.side == "Hostile" and u.is_command for u in self.units)
+
+        if f_had_c2 and not f_c2 and h_c2:
+            self._finish("HostileVictory")
+            return
+        if h_had_c2 and not h_c2 and f_c2:
+            self._finish("FriendlyVictory")
 
     def _finish(self, outcome):
         self.outcome = outcome

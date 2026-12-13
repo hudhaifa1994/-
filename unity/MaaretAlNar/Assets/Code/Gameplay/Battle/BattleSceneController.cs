@@ -239,7 +239,20 @@ namespace MaN.Gameplay.Battle
                     {
                         Seed = (ulong)_combatSeed,
                         MaxUnits = Mathf.Max(64, AllGroups.Count),
-                        VisibilityFactor = VisibilityFromWeather(Scenario.Weather)
+                        VisibilityFactor = VisibilityFromWeather(Scenario.Weather),
+
+                        // ── ضباب الحرب ──
+                        //    ⚠️ عطل حقيقي اكتُشف بالتدقيق: `FieldWidthMeters`
+                        //    افتراضه 0 = الضباب **معطّل**. لا BattleSceneController
+                        //    ولا أي كود تشغيل كان يمرّره، فكان الضباب يُحسب في
+                        //    الاختبارات فقط ويغيب كليًا عن اللعبة الفعلية رغم أن
+                        //    GDD يعِد به ورغم وجود FogOfWarGrid كاملة.
+                        //
+                        //    الآن نمرّر امتداد الخريطة المحمّلة فعليًا. الغياب
+                        //    (mapResult بلا أبعاد) يُبقي الضباب معطّلًا بأمان
+                        //    بدل قيمة مخترعة.
+                        FieldWidthMeters = mapResult.WidthMeters,
+                        FieldDepthMeters = mapResult.HeightMeters
                     },
                     _terrain);
 

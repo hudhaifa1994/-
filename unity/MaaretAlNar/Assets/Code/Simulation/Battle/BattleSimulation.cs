@@ -187,6 +187,21 @@ namespace MaN.Simulation.Battle
 
         private DeterministicRandom _random;
 
+        /// <summary>
+        /// مستوى القيادة المحسوب لكل وحدة (id → CommandLevel).
+        ///
+        /// **لماذا مخزَّن؟** لأن تقييم القيادة يعمل كل <c>CommandIntervalSeconds</c>
+        /// (2ث) بينما القراءة تحدث كل tick (الاشتباك يحتاج AccuracyFactor).
+        /// إعادة حسابه كل tick تُهدر جهدًا بلا فائدة — المواقع لا تتغير بسرعة
+        /// تُبرّر ذلك، و2ث توازن كافٍ.
+        ///
+        /// ⚠️ عطل حقيقي: كان هذا الجدول غير موجود إطلاقًا. نظام القيادة كله
+        /// (Evaluate / AccuracyFactor / MoraleDriftPerSecond / ResponseDelayFactor)
+        /// دوالّ مُختبَرة لكن **لا شيء يستدعيها** — القيادة كانت تختزل إلى
+        /// <c>bool hasCommander</c> داخل RunMorale فقط. هذا يُحيي النظام.
+        /// </summary>
+        private readonly Dictionary<int, CommsSystem.CommandLevel> _commandLevels = new();
+
         // ── العدّادات ──
 
         private float _detectionAccumulator;
@@ -527,6 +542,16 @@ namespace MaN.Simulation.Battle
             bool runSupply = _supplyAccumulator >= _settings.SupplyIntervalSeconds;
             bool runMorale = _moraleAccumulator >= _settings.MoraleIntervalSeconds;
 
+            // ⚠️ الزمن الفعلي المنقضي لكل نظام بطيء — **قبل** التصفير.
+            //
+            // العطل الذي أُصلح: كان `RunMorale(dt)` يُمرَّر dt = 0.05ث (زمن tick
+            // واحد) بينما الدالة تُنادى كل 0.5ث. فكل ما يضربه MoraleModel في
+            // deltaTime (الخسائر، التثبيت، انعدام القائد، الانجراف البيئي،
+            // التعافي) كان يعمل بعُشر السرعة المقصودة — أي أن المعنويات لا
+            // تنهار إلا بعد 10× الزمن. المعايرة المعلنة في MoraleModel
+            // («30% خسائر تُنهي الوحدة في ~60 ثانية») كانت تتحقق في ~600 ثانية.
+            float moraleElapsed = _moraleAccumulator;
+
             if (runDetection) _detectionAccumulator = 0f;
             if (runCommand) _commandAccumulator = 0f;
             if (runSupply) _supplyAccumulator = 0f;
@@ -534,7 +559,34 @@ namespace MaN.Simulation.Battle
 
             // ── 1. الكشف ──
             if (runDetection)
+            {
+                // ⚠️ الترتيب **حاسم** واكتُشف عطل حقيقي في التدقيق:
+                //    كان SweepFogForAll() يُستدعى في **نهاية** RunDetection،
+                //    أي بعد حلقة الاستهداف. النتيجة: الاستهداف كان يقرأ شبكات
+                //    الضباب من الدورة السابقة (tick أقدم بـ 0.5ث)، والضباب
+                //    يستشير مواضع ما قبل الحركة — وحدة تحرّكت هذا الـ tick لم
+                //    تُرَ في موضعها الجديد قط. اللقطة تتأخر دورة كاملة.
+                //
+                //    الآن: نمسح أولًا (نرى ما حولنا في هذه اللحظة)، ثم نستهدف
+                //    بناءً على ما نراه الآن. «انظر ثم قرّر» لا «قرّر ثم انظر».
+                SweepFogForAll();
+
                 RunDetection();
+            }
+
+            // ── 1.5 القيادة ──
+            //    ⚠️ عطل حقيقي اكتُشف بالتدقيق: `runCommand` كان يُحسب
+            //    (`_commandAccumulator >= CommandIntervalSeconds`) ويُصفَّر،
+            //    لكن **لا دالة تستخدمه**. الجدول الزمني في تعليق الصنف يعلن
+            //    ستة أنظمة (كشف ← قيادة ← اشتباك ← خسائر ← إمداد ← معنويات)
+            //    بينما المنفَّذ خمسة. القيادة كانت تعمل فقط كـ bool واحد في
+            //    RunMorale (HasNearbyCommander) — وAccuracyFactor الموصوف
+            //    بأنه «القيادة × البيئة × الذخيرة» لم يكن يحتوي قيادة أصلًا.
+            //
+            //    تُحسب **بعد** الكشف: تقييم القيادة يعتمد على من يرى من
+            //    (directVision) — وعلى من هو حي وقادر (commanderAlive).
+            if (runCommand)
+                RunCommand();
 
             // ── 2. الاشتباك (كل tick — النيران مستمرة) ──
             RunEngagements(dt);
@@ -544,9 +596,13 @@ namespace MaN.Simulation.Battle
             //    المعركة في نفس الـ tick لا في التالي. كانت CallSupport نية
             //    تُسجَّل ولا تُنفَّذ — هذا موضع تنفيذها.
             //
-            //    ⚠️ يتبعه RealizeCasualties **فورًا**: RunEngagements تُصرّف
-            //    المتراكم داخليًا (سطر ~792) قبل أن يعمل الدعم، وإلا بقيت
-            //    إصابات الضربة في المتراكم tickًا كاملًا وظهرت متأخرة.
+            //    ⚠️ يتبعه RealizeCasualties **فورًا وضروريًا**: RunEngagements
+            //    تُصرّف متراكمها داخليًا قبل أن يعمل الدعم، وRunCasualtyResolution
+            //    لا تُصرّف شيئًا. بلا هذا الاستدعاء تبقى إصابات الضربة معلّقة في
+            //    `_casualtyAccumulator` حتى نهاية الـ tick — والأسوأ: إن كانت آخر
+            //    ضربة تقتل آخر وحدة، لن يُكتشف النصر في هذا الـ tick إطلاقًا.
+            //    (الاستدعاءان ليسا تكرارًا: الأول يخصّ نيران الاشتباك، والثاني
+            //    يخصّ الدعم فقط — الدالة idempotent عندما لا شيء متراكمًا.)
             ResolveSupportStrikes();
             RealizeCasualties();
 
@@ -558,8 +614,10 @@ namespace MaN.Simulation.Battle
                 RunSupply(dt);
 
             // ── 5. المعنويات ──
+            //    نُمرّر الزمن المنقضي فعليًا (0.5ث) لا dt. انظر التعليق
+            //    عند moraleElapsed أعلاه.
             if (runMorale)
-                RunMorale(dt);
+                RunMorale(moraleElapsed);
 
             // ── 6. تقييم النتيجة ──
             EvaluateOutcome();
@@ -573,6 +631,129 @@ namespace MaN.Simulation.Battle
         }
 
         // ── النظام 1: الكشف ──
+
+        /// <summary>
+        /// يُقيّم مستوى قيادة كل وحدة فعّالة ويخزّنه في <see cref="_commandLevels"/>.
+        ///
+        /// **المدخلات الخمسة لـ <see cref="CommsSystem.Evaluate"/>:**
+        ///   1. المسافة إلى أقرب قائد حيّ من نفس الجانب.
+        ///   2. هل القائد حيّ؟ (لا قائد = Leaderless بغضّ النظر عن المسافة)
+        ///   3. هل الراديو يعمل؟ — يُعطَّل عند التشويش.
+        ///   4. هل التشويش فعّال على هذه الوحدة؟ — ضمن <c>JammedRangeMeters</c>
+        ///      من قائد معادٍ حيّ مخصّص للتشويش.
+        ///   5. هل ترى القائد مباشرة؟ — يرقّي الراديو إلى Direct.
+        ///
+        /// **لماذا لا نشترط قائدًا مخصّصًا للتشويش؟** لأن النموذج الحالي لا يملك
+        /// وحدة تشويش منفصلة؛ نستخدم أقرب قائد معادٍ كبديل: قائد قريب بما يكفي
+        /// يسمع اتصالاتك. هذا تقريب معلن — النموذج الدقيق يحتاج وحدة EW مخصّصة
+        /// وهي خارج نطاق المرحلة 6.
+        /// </summary>
+        private void RunCommand()
+        {
+            for (int i = 0; i < _units.Count; i++)
+            {
+                BattleUnit unit = _units[i];
+
+                if (unit.Combat.State == CombatState.UnitState.Destroyed)
+                {
+                    _commandLevels.Remove(unit.Id);
+                    continue;
+                }
+
+                // ── أقرب قائد صديق حيّ ──
+                BattleUnit nearestCommander = null;
+                float nearestDistance = float.MaxValue;
+
+                // ── أقرب قائد معادٍ (مصدر تشويش محتمل) ──
+                float nearestEnemyCommanderDistance = float.MaxValue;
+
+                for (int j = 0; j < _units.Count; j++)
+                {
+                    BattleUnit other = _units[j];
+
+                    if (other.Id == unit.Id) continue;
+                    if (!other.IsCommandElement) continue;
+                    if (other.Combat.Strength <= 0) continue;
+
+                    float distance = unit.DistanceTo(other);
+
+                    if (other.Side == unit.Side)
+                    {
+                        if (distance < nearestDistance)
+                        {
+                            nearestDistance = distance;
+                            nearestCommander = other;
+                        }
+                    }
+                    else if (distance < nearestEnemyCommanderDistance)
+                    {
+                        nearestEnemyCommanderDistance = distance;
+                    }
+                }
+
+                bool commanderAlive = nearestCommander != null;
+
+                // الراديو مفيد فقط داخل مدى الراديو.
+                bool withinRadioRange = commanderAlive &&
+                                        nearestDistance <= CommsSystem.RadioRangeMeters;
+
+                // التشويش: قائد معادٍ قريب بما يكفي يعطّل الراديو.
+                bool jammed = nearestEnemyCommanderDistance <= CommsSystem.JammedRangeMeters;
+
+                bool radioOperational = withinRadioRange && !jammed;
+
+                // الرؤية المباشرة: داخل مدى الصوت وفيه LoS مفتوح.
+                bool directVision = commanderAlive &&
+                                    nearestDistance <= CommsSystem.VoiceRangeMeters &&
+                                    HasLineOfSightBetween(unit, nearestCommander);
+
+                CommsSystem.CommandLevel level = CommsSystem.Evaluate(
+                    nearestDistance,
+                    commanderAlive,
+                    radioOperational,
+                    jammed,
+                    directVision);
+
+                _commandLevels[unit.Id] = level;
+            }
+        }
+
+        /// <summary>
+        /// هل يوجد خط نظر مفتوح بين وحدتين؟ بلا تضاريس أو بلا LoS مُفعَّل:
+        /// نعم دائمًا (أرض مستوية).
+        /// </summary>
+        private bool HasLineOfSightBetween(BattleUnit from, BattleUnit to)
+        {
+            if (from == null || to == null) return false;
+
+            if (!_settings.EnableLineOfSight || _terrain == null || _terrain.IsEmpty)
+                return true;
+
+            return LineOfSight.IsVisible(_terrain,
+                from.EastMeters, from.NorthMeters, 1.7f,
+                to.EastMeters, to.NorthMeters, 1.7f);
+        }
+
+        /// <summary>
+        /// مستوى القيادة المحسوب لوحدة (أو Autonomous إن لم يُقيَّم بعد).
+        /// للـ HUD والتشخيص.
+        /// </summary>
+        public CommsSystem.CommandLevel CommandLevelOf(int unitId) =>
+            _commandLevels.TryGetValue(unitId, out CommsSystem.CommandLevel level)
+                ? level
+                : CommsSystem.CommandLevel.Autonomous;
+
+        /// <summary>
+        /// معامل دقة القيادة لوحدة. قبل أول تقييم (أول 2ث من المعركة) نُعيد 1
+        /// — لا نُعاقب وحدة لم تُقيَّم بعد.
+        /// </summary>
+        private float CommandAccuracyOf(BattleUnit unit)
+        {
+            if (!_commandLevels.TryGetValue(unit.Id, out CommsSystem.CommandLevel level))
+                return 1f;
+
+            return CommsSystem.AccuracyFactor(level);
+        }
 
         private void RunDetection()
         {
@@ -609,6 +790,28 @@ namespace MaN.Simulation.Battle
                     bool firing = candidate.FiredRecentlySeconds > 0f || candidate.IsFiring;
 
                     if (distance > range && !firing) continue;
+
+                    // ── ضباب الحرب: حجب كامل لما يقع خارج الرؤية الحالية ──
+                    //    ⚠️ عطل حقيقي اكتُشف بالتدقيق: الضباب كان يُحسب كل tick
+                    //    (RunFogSweep) ثم **لا يُستشير أبدًا** — الاستهداف كان
+                    //    يعتمد على المسافة وLoS فقط. النتيجة: وحدة خلف جبل يراها
+                    //    كشفُ الرؤية لكنها تُستهدَف لأن LoS وحدها لا تكفي لتمثيل
+                    //    «هل الجانب يعرف هذه الخلية الآن؟». الضباب أصبح الآن
+                    //    **مرشّحًا** لكل هدف: لا استهداف لخلية غير مرئية.
+                    //
+                    //    لا يلغي LoS بل يُضاف إليه: الضباب إجابة «هل نرى هذه
+                    //    البقعة؟» وLoS إجابة «هل الخط بيننا مفتوح؟». الاثنان
+                    //    لازمان ومختلفان.
+                    //
+                    //    **النيران تُفضح:** وحدة تُطلق نارًا تُكشف صوتيًا حتى لو
+                    //    كانت خلف الضباب — هذا ما يمنح `firing` معنى، وبدونه
+                    //    صار إسقاط `firing` من الشرط أعلاه ميتًا. الضباب يُفحص
+                    //    فقط عندما يكون الهدف صامتًا.
+                    FogOfWarGrid observerFog = FogFor(observer.Side);
+
+                    if (observerFog != null && !firing &&
+                        !observerFog.IsVisibleAt(candidate.EastMeters, candidate.NorthMeters))
+                        continue;
 
                     bool hasLos = true;
 
@@ -648,9 +851,6 @@ namespace MaN.Simulation.Battle
                     observer.TargetConfidence = 0f;
                 }
             }
-
-            // ── ضباب الحرب: مسح ما تراه كل وحدة فعّالة ──
-            SweepFogForAll();
         }
 
         /// <summary>
@@ -914,9 +1114,18 @@ namespace MaN.Simulation.Battle
             float ammunition = SupplyModel.AmmoEffectiveness(attacker.Combat.AmmoRatio);
             if (ammunition <= 0f) return 0f;
 
-            // الرؤية (كشف) × الدقة البيئية (إصابة) × الذخيرة.
-            // AccuracyFactor كان يُحسب في BattleEnvironment ولا يصل هنا أبدًا.
-            return _settings.VisibilityFactor * _settings.AccuracyFactor * ammunition;
+            // ── القيادة: أول أثر فعلي لها على القتال ──
+            //    ⚠️ كان التعليق يعلن «القيادة × البيئة × الذخيرة» لكن الكود
+            //    يضرب البيئة × الذخيرة فقط. نظام CommsSystem كان ميتًا كليًا
+            //    (6 دوال بلا مستدعٍ واحد في المحاكاة) فلم يكن للقيادة أثر
+            //    على دقة النيران. الآن: Direct = 1.0، Radio = 0.92،
+            //    Autonomous = 0.80. وحدة منقطعة القيادة تُطلق أقل دقة —
+            //    هذا هو المعنى العملي لأنظمة الاتصالات في القتال.
+            float command = CommandAccuracyOf(attacker);
+
+            // الرؤية (كشف) × الدقة البيئية (إصابة) × الذخيرة × القيادة.
+            return _settings.VisibilityFactor * _settings.AccuracyFactor *
+                   ammunition * command;
         }
 
         // ── النظام 3: الخسائر والانهيار ──
@@ -1040,13 +1249,27 @@ namespace MaN.Simulation.Battle
                 // مثال: -18/ساعة = -0.005/ثانية = -5 نقاط معنويات في 1000 ثانية.
                 float weatherDrift = _settings.MoraleDriftPerHour / 3600f;
 
+                // ── انجراف القيادة ──
+                //    CommsSystem.MoraleDriftPerSecond كان ميتًا: يُعلن ثلاث قيم
+                //    (Direct +0.02، Radio -0.01، Autonomous -0.05، Leaderless
+                //    -0.08) ولا شيء يقرؤها. الآن تُضاف للانجراف البيئي.
+                //
+                //    هذا يُكمّل hasCommander ولا يُكرّره: hasCommander يقيس
+                //    «هل يوجد قائد قريب؟» في حين أن drift يقيس «ما جودة
+                //    الاتصال به؟» — وحدة على مدى الراديو تعاني خلاف وحدة
+                //    ترى قائدها مباشرة، وكلتاهما hasCommander = true.
+                float commandDrift = 0f;
+
+                if (_commandLevels.TryGetValue(unit.Id, out CommsSystem.CommandLevel commandLevel))
+                    commandDrift = CommsSystem.MoraleDriftPerSecond(commandLevel);
+
                 MoraleModel.Apply(
                     ref unit.Combat,
                     dt,
                     underFire,
                     hasCommander,
                     Ballistics.TrainingFactor(unit.Training),
-                    environmentDrift: supplyDrift + weatherDrift,
+                    environmentDrift: supplyDrift + weatherDrift + commandDrift,
                     cohesionTarget: 0.85f);
 
             }
@@ -1125,12 +1348,39 @@ namespace MaN.Simulation.Battle
             if (hostileCohesion <= MoraleModel.BreakThreshold && friendlyCohesion > MoraleModel.BreakThreshold)
             { Finish(BattleOutcome.FriendlyVictory, "سقوط معنويات العدو"); return; }
 
-            // سقوط كل قائد: C2 منهار (المرحلة 3+)
+            // ── سقوط كل قائد: C2 منهار ──
+            //
+            // ⚠️ **عطل حقيقي أُصلح بالتدقيق:** كان الشرط يُطبَّق بلا قيد
+            //    «هل كان للجانب قائد أصلًا؟». النتيجة: معركة بين وحدتين
+            //    عاديتين بلا قوالب قيادة (كل اختبارات BattleSimulation،
+            //    وكل سيناريو صغير) تنتهي فورًا بـ«سقوط قيادة العدو» في
+            //    أول tick — قبل أن تُطلق رصاصة واحدة. الاختبارات لم تكشفه
+            //    لأنها لم تُشغّل هذا الفرع (كل الوحدات IsCommandElement =
+            //    false للطرفين، فـ friendlyC2 == hostileC2 == false والقيد
+            //    `!friendlyC2 && hostileC2` لم يتحقق) — لكن أي سيناريو يكون
+            //    فيه قائد لجانب واحد فقط كان يُحسم قبل بدايته.
+            //
+            //    القيد الصحيح: لا معنى لـ«سقوط القيادة» إلا إذا **كانت**
+            //    هناك قيادة فسقطت. جيش بلا وحدات قيادة أصلاً لا «سقطت»
+            //    قيادته؛ هو يقاتل بلا C2 وهذا مقصود في النموذج (وحدات
+            //    Autonomous تعمل).
+            bool friendlyHadC2 = HasLivingCommander(Affiliation.Friendly) ||
+                                 HasFieldedCommander(Affiliation.Friendly);
+
+            bool hostileHadC2 = HasLivingCommander(Affiliation.Hostile) ||
+                                HasFieldedCommander(Affiliation.Hostile);
+
             bool friendlyC2 = HasLivingCommander(Affiliation.Friendly);
             bool hostileC2 = HasLivingCommander(Affiliation.Hostile);
 
-            if (!friendlyC2 && hostileC2) { Finish(BattleOutcome.HostileVictory, "سقوط قيادة الميدان"); return; }
-            if (!hostileC2 && friendlyC2) { Finish(BattleOutcome.FriendlyVictory, "سقوط قيادة العدو"); }
+            if (friendlyHadC2 && !friendlyC2 && hostileC2)
+            {
+                Finish(BattleOutcome.HostileVictory, "سقوط قيادة الميدان");
+                return;
+            }
+
+            if (hostileHadC2 && !hostileC2 && friendlyC2)
+                Finish(BattleOutcome.FriendlyVictory, "سقوط قيادة العدو");
         }
 
         private bool HasLivingCommander(Affiliation side)
@@ -1139,6 +1389,28 @@ namespace MaN.Simulation.Battle
             {
                 BattleUnit unit = _units[i];
                 if (unit.Side == side && unit.IsCommandElement && unit.IsActive) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// هل أُدخل لهذا الجانب أي قائد في هذه المعركة (حيًّا أو ميتًا)؟
+        ///
+        /// يُستخدم لتفريق حالتين تبدوان متطابقتين عند <see cref="HasLivingCommander"/>:
+        ///   - **جيش بلا قيادة أصلًا:** لم يدخل أي قائد الميدان — يقاتل
+        ///     Autonomous وهذا تصميم مقصود، فلا تنتهي المعركة.
+        ///   - **قيادة سقطت:** كان له قائد ثم مات — هذه هزيمة C2 حقيقية.
+        ///
+        /// بلا هذا التفريق كانت أي معركة بلا وحدات قيادة تنتهي فورًا
+        /// بـ«سقوط قيادة» لصالح من لا قائد له أيضًا (لا أحد).
+        /// </summary>
+        private bool HasFieldedCommander(Affiliation side)
+        {
+            for (int i = 0; i < _units.Count; i++)
+            {
+                BattleUnit unit = _units[i];
+                if (unit.Side == side && unit.IsCommandElement) return true;
             }
 
             return false;

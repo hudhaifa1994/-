@@ -43,6 +43,19 @@ namespace MaN.Gameplay.Battle
         /// <summary>القائد العملياتي — يُنشأ للجانب المعادي فقط (خصم بشري).</summary>
         private CommanderAi _commander;
 
+        /// <summary>
+        /// معرّف سلاح المدفعية المستخدم للدعم الناري. يجب أن يطابق
+        /// <c>WeaponSpec.Id</c> في <c>WeaponDatabase</c>.
+        /// </summary>
+        public const string ArtilleryWeaponId = "d-30";
+
+        /// <summary>
+        /// هل عُولجت تهيئة الدعم الناري؟ يمنع تكرار التسجيل عند كل
+        /// <c>EnableAi</c> (وهو يُستدعى مرة لكل جانب). التسجيل المكرر
+        /// يستبدل النظام ويمحو الطلبات المعلّقة.
+        /// </summary>
+        private bool _supportConfigured;
+
         private StrategyType _strategy = StrategyType.FullAssault;
 
         /// <summary>الزمن المتراكم للمعركة (للقائد والذكاء).</summary>
@@ -386,6 +399,34 @@ namespace MaN.Gameplay.Battle
 
             _strategy = strategy;
             _commander = new CommanderAi(strategy, _ai.Log);
+
+            // ── الدعم الناري ──
+            //    ⚠️ عطل حقيقي اكتُشف بالتدقيق: SupportSystem مكتمل ومُختبَر
+            //    (18 اختبارًا) لكن لا شيء في التشغيل يستدعي RegisterSupport.
+            //    النتيجة: كل ضربة دعم في اللعبة الفعلية مستحيلة — الدعم
+            //    معطّل دائمًا رغم أن النية CallSupport تُصدر وGDD يعِد بها.
+            //
+            //    هنا نوصله: عند أول تفعيل للذكاء نبحث عن سلاح المدفعية في
+            //    مكتبة الأسلحة، ونُسجّل النظام. إن لم يوجد السلاح (مشروع بلا
+            //    أصول) نتركه معطّلًا — لا نُخترع مدفعية من العدم.
+            if (!_supportConfigured)
+            {
+                _supportConfigured = true;
+
+                WeaponDefinition artillery = WeaponLibrary.Find(ArtilleryWeaponId);
+
+                if (artillery != null)
+                {
+                    _battle.RegisterSupport(artillery);
+                    Debug.Log($"[Support] الدعم الناري مفعّل — {artillery.DisplayName}");
+                }
+                else
+                {
+                    Debug.LogWarning(
+                        $"[Support] لا يوجد سلاح '{ArtilleryWeaponId}' في المكتبة — " +
+                        "الدعم الناري معطّل لهذه المعركة.");
+                }
+            }
 
             Debug.Log($"[AI] مفعّل — استراتيجية {ArabicStrategy(strategy)} · " +
                       $"جانب {side} · بذرة {seed}");
