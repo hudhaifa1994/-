@@ -82,7 +82,7 @@ namespace MaN.Gameplay.DebugTools
 
             if (_origin != null && _origin.IsInitialized)
             {
-                GeoPoint geo = _origin.FromUnity(transform.position);
+                GeoPoint geo = _origin.WorldToGeo(transform.position);
                 GUILayout.Label($"Camera: {geo}", RichLabel());
 
                 if (Physics.Raycast(transform.position + Vector3.up * 500f, Vector3.down, out RaycastHit hit, 2000f))

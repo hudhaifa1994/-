@@ -102,9 +102,30 @@ namespace MaN.Gameplay.DebugTools
         {
             if (_origin == null || Time.time < _nextOriginCheck) return;
             _nextOriginCheck = Time.time + _originShiftCheckInterval;
-            _origin.MaybeShiftFloatingOrigin(transform.position);
+            _origin.UpdateFloatingOrigin(transform.position);
         }
 
-        public void SetOrigin(MapOrigin origin) => _origin = origin;
+        /// <summary>يُزاح مع WorldRoot حتى تبقى الكاميرا فوق نفس النقطة.</summary>
+        private void OnFloatingOriginShifted(Vector3 shift)
+        {
+            _focusPoint -= shift;
+        }
+
+        private void OnEnable()
+        {
+            if (_origin != null) _origin.FloatingOriginShifted += OnFloatingOriginShifted;
+        }
+
+        private void OnDisable()
+        {
+            if (_origin != null) _origin.FloatingOriginShifted -= OnFloatingOriginShifted;
+        }
+
+        public void SetOrigin(MapOrigin origin)
+        {
+            if (_origin != null) _origin.FloatingOriginShifted -= OnFloatingOriginShifted;
+            _origin = origin;
+            if (_origin != null) _origin.FloatingOriginShifted += OnFloatingOriginShifted;
+        }
     }
 }

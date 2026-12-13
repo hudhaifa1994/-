@@ -93,7 +93,7 @@ namespace MaN.Map.Runtime
             {
                 Debug.Log($"[MapBootstrap] {_lastLoadSummary}");
                 if (_mapOrigin != null)
-                    _mapOrigin.ApplyToScene(definition.Anchor);
+                    _mapOrigin.ApplyAnchor(definition.Anchor);
             }
             else
             {

@@ -25,7 +25,7 @@
 
 **Map — Georeference (2):**
 - `MapAnchor.cs` — ScriptableObject للساحة (معرّف/اسم/lat/lon/heading/sizeKm/ارتفاعات مرجعية)، مع `IsValid`، `GetCornerPoints`، Inspecotr مخصص.
-- `MapOrigin.cs` — تحويل Geo ↔ Unity مع heading و floating origin (إعادة تمركز عند 2 كم)، أحداث.
+- `MapOrigin.cs` — تحويل Geo ↔ Unity بنموذج واحد بلا ازدواج: `ToLocal/ToWorld/LocalToGeo/WorldToGeo`، heading على WorldRoot مرة واحدة، floating origin يزحزح الجذر ويطلق حدثًا للمستمعين (الكاميرا).
 
 **Map — DEM (5):**
 - `DemMetadata.cs` — وصف DEM (width/height/center/size/format/attribution).
@@ -62,7 +62,7 @@
 | `DemTests.cs` | 5 | توليد/قراءة/تحقق/تطابق anchor |
 | `HeightmapBuilderTests.cs` | 3 | بناء، تسطّح، تدرّج، أخطاء |
 | `MapAnchorTests.cs` | 6 | الافتراضي الحديدة، الزوايا، heading، الثوابت |
-| `MapOriginTests.cs` | 7 | تحويلات، floating origin، أخطاء |
+| `MapOriginTests.cs` | 8 | تحويلات، floating origin/حدث، heading، أخطاء |
 | `MapLoadSmokeTests.cs` | 2 | تحميل كامل (fallback)، فشل آمن |
 
 ### 2.4 الوثائق
@@ -89,7 +89,7 @@
 | 4 | DEM → Terrain | ✅ `MapLoaderService` + اختبار PlayMode |
 | 5 | بيانات مفتوحة لا Google | ✅ OSM/SRTM/Copernicus |
 | 6 | الإسناد معروض | ✅ `MapDebugHud` + `MapLoadResult.Attribution` |
-| 7 | 33 اختبارًا | ✅ مكتوبة وجاهزة للتشغيل |
+| 7 | 34 اختبارًا | ✅ مكتوبة وجاهزة للتشغيل |
 | 8 | دليل إعداد | ✅ `Phase-1-Setup-Guide-ar.md` |
 
 > **ملاحظة:** "التحقق داخل Unity" (تشغيل Test Runner) يتطلب فتح المحرر — لا يمكن تنفيذه في بيئة الطرفية هذه. تم التحقق من الكود ثابتًا (بنية، usings، asmdefs، JSON، YAML) لكن ليس بالتنفيذ الفعلي. هذا حدّ معروف.
@@ -108,6 +108,10 @@
 - الأسلحة الخفيفة والثقيلة + الميزانية.
 - NATO APP-6 symbols.
 - محرر `ScenarioBuilderWindow`.
+
+## 6.1 حدّ التحقق (Known Verification Limit)
+> تنفيذ Test Runner داخل Unity **لم يُجرَ في بيئة الطرفية هذه** (لا يوجد محرر Unity headless في الـ sandbox).
+> ما تم التحقق منه آليًا: توازن الأقواس، تطابق namespaces مع المجلدات، وجود usings المطلوبة، صحة JSON/YAML، سلامة asmdefs، واكتشاف الأنماط الخطرة (Range على double، JsonUtility للـ double، مراجع قديمة لواجهات). ما تبقّى: فتح المشروع وتشغيل `Window → General → Test Runner` محليًا.
 
 ## 7. ملاحظات فنية
 
