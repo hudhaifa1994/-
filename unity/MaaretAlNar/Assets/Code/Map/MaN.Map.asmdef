@@ -1,0 +1,28 @@
+{
+  "name": "MaN.Map",
+  "rootNamespace": "MaN.Map",
+  "references": [
+    "MaN.Foundation",
+    "Unity Mathematics",
+    "Unity.Collections",
+    "Unity.Burst",
+    "Unity.AI.Navigation",
+    "Unity.InputSystem",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.cesium.unity",
+      "expression": "1.0.0",
+      "define": "CESIUM_PRESENT"
+    }
+  ],
+  "noEngineReferences": false
+}

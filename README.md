@@ -1,16 +1,16 @@
 # 🎖️ معركة النار — Ma'rakat Al-Nār
 
 **لعبة محاكاة معارك عسكرية تكتيكية ثلاثية الأبعاد** | 3D Tactical Military Battle Simulator
-**الإصدار:** 0.1.0-phase0 (وثائق التصميم) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
+**الإصدار:** 0.2.0-phase1 (نظام الخريطة) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
 
 ---
 
-> **حالة المشروع:** المرحلة 0 مكتملة — وثيقة التصميم (GDD)، البنية المعمارية، مخطط المجلدات، الحزم، ميزانية الأداء، رخصة البيانات والامتثال.
-> **المرحلة التالية:** المرحلة 1 (إعداد المشروع واستيراد Cesium + خريطة حقيقية). **بانتظار تأكيدك للانتقال.**
+> **حالة المشروع:** **المرحلة 1 مكتملة** — مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain, Runtime) + 3 ساحات يمنية + 33 اختبارًا + أدوات محرر.
+> **المرحلة التالية:** المرحلة 2 (نموذج البيانات الهرمي والأسلحة ScriptableObjects). **بانتظار تأكيدك.**
 
 ---
 
-## 📦 محتويات حزمة المرحلة 0
+## 📦 محتويات المشروع (المراحل 0 و1)
 
 | الملف | المحتوى |
 |---|---|
@@ -20,7 +20,9 @@
 | [`docs/90-Reference/Licensing-and-Compliance-ar.md`](docs/90-Reference/Licensing-and-Compliance-ar.md) | **وثيقة الترخيص والامتثال** — قيود Cesium ion وGoogle 3D Tiles والأصول، مع مسارات بديلة |
 | [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 15 سيناريو (12 تاريخيًا + 3 ساحات يمنية حديثة) بإحداثياتها وخططها وتصنيفها |
 | [`docs/90-Reference/AAR-Template-ar.md`](docs/90-Reference/AAR-Template-ar.md) | قالب مراجعة ما بعد المعركة (After Action Review) |
-| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…010)** — قراراتك الثلاثة موثّقة هنا |
+| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…015)** — قراراتك الثلاثة + قرارات المرحلة 1 |
+| [`docs/20-Phases/Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) | **دليل إعداد المرحلة 1** — فتح المشروع، توليد الساحات، DEM، URP، اختبار القبول |
+| [`docs/20-Phases/Phase-1-Report-ar.md`](docs/20-Phases/Phase-1-Report-ar.md) | تقرير إنجاز المرحلة 1 — الملفات، القرارات، معايير القبول |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -29,12 +31,14 @@
 
 1. **اقرأ أولاً:** `docs/90-Reference/Licensing-and-Compliance-ar.md` — لأن قيود Google 3D Tiles تؤثر مباشرة على المرحلة 1.
 2. **افتح Unity Hub** → ثبّت **Unity 6.7 LTS (6000.7.x)** بموديول *Windows Build Support (IL2CPP)* و*Linux/Android حسب الهدف*.
-3. **أنشئ مشروعًا** بقالب **Universal 3D (URP)** باسم `MaaretAlNar`.
-4. **أضف الـ Scoped Registry** (Project Settings → Package Manager):
-   - الاسم: `Cesium` · الرابط: `https://unity.pkg.cesium.com` · النطاق: `com.cesium.unity`
-5. **انسخ `Packages/manifest.json`** من القسم 7 في وثيقة البنية إلى مشروعك (أو أضف الحزم يدويًا بالترتيب).
-6. **تحقق من الأداء:** فعّل **Entities 1.5 + Burst** أولًا قبل أي كود ECS — ستحتاجها في المرحلة 4/5.
-7. **في المرحلة 1** سنضيف `CesiumGeoreference` + `Cesium3DTileset` ونضع أصل الإحداثيات على **الحديدة، اليمن (14.7950°N, 42.9530°E)** — ساحة الحرب الحديثة (اليمن)، وبديلًا **تعز (جبلي)** و**مأرب (صحراوي)**.
+3. **افتح مشروع المرحلة 1 مباشرة:** `unity/MaaretAlNar/` (ليس إنشاءً جديدًا — المشروع جاهز).
+4. **Scoped Registry** موجود مسبقًا في `manifest.json` (`https://unity.pkg.cesium.com`).
+5. **بعد فتح المشروع:** من قائمة Unity نفّذ:
+   - `MaN → Phase 1 → Create Yemen Map Assets`
+   - `MaN → Phase 1 → Generate Procedural DEMs (dev only)` (أو استورد SRTM/Copernicus)
+   - `MaN → Phase 1 → Build Battle Scene`
+   - اضغط **Play**.
+6. **الدليل الكامل:** [`docs/20-Phases/Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md).
 
 ---
 
@@ -43,7 +47,7 @@
 | # | المرحلة | المخرجات الرئيسية |
 |---|---|---|
 | 0 | **GDD + البنية** | ✅ هذه الحزمة |
-| 1 | إعداد المشروع + الخريطة الحقيقية | مشروع Unity يعمل، Cesium، Georeference، تحميل مربع 5×5 كم، تطبيع الإحداثيات |
+| 1 | إعداد المشروع + الخريطة الحقيقية | ✅ مشروع Unity 6.7، GeoMath، DEM، Terrain، 3 ساحات يمنية، أدوات، 33 اختبارًا |
 | 2 | نموذج البيانات الهرمي + الأسلحة | ScriptableObjects، شجرة الجيش، تكوين الوحدات، فاليديتور، أدوات محرر |
 | 3 | شاشة الإعداد | Setup Wizard (6 خطوات)، ميزانية النقاط، الاستراتيجيات، الطقس، مناطق الانتشار |
 | 4 | الحركة والملاحة والكاميرات | RTS Camera، Third-Person، NavMesh Surface وقت التشغيل، تشكيلات الحركة |
@@ -79,13 +83,18 @@
 │   │   ├── Historical-Battles-Catalog-ar.md
 │   │   └── AAR-Template-ar.md
 │   └── 99-Production/phase0/MOVED.md
-└── assets/
-    └── schemas/
-        ├── scenario.schema.json
-        ├── savegame.schema.json
-        ├── llm-summary.schema.json
-        ├── llm-response.schema.json
-        └── replay.schema.json
+├── assets/
+│   └── schemas/ (5 JSON schemas)
+├── scripts/
+│   └── assemble_gdd.py
+└── unity/MaaretAlNar/              ← مشروع Unity 6.7 LTS (المرحلة 1)
+    ├── Packages/manifest.json
+    ├── ProjectSettings/ (15 ملفًا)
+    └── Assets/
+        ├── Code/ (Foundation, Map, Gameplay, Editor)
+        ├── Tests/ (EditMode 31 + PlayMode 2)
+        ├── StreamingAssets/Dem/
+        └── _Project/Data/Map/ (Anchors, Definitions, Registry)
 ```
 
 > ملاحظة: هذا المستودع يحتوي حاليًا على **وثائق المرحلة 0 + مخططات JSON** فقط. مشروع Unity نفسه (`unity/MaaretAlNar/`) سيُنشأ في المرحلة 1 وفق مخطط المجلدات في وثيقة البنية.

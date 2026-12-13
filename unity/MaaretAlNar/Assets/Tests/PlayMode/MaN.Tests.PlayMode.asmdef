@@ -1,0 +1,24 @@
+{
+  "name": "MaN.Tests.PlayMode",
+  "rootNamespace": "MaN.Tests.PlayMode",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Map",
+    "Unity.AI.Navigation",
+    "Unity.Newtonsoft.Json",
+    "UnityEngine.TestRunner"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

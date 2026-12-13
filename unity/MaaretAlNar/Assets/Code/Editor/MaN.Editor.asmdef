@@ -1,0 +1,28 @@
+{
+  "name": "MaN.Editor",
+  "rootNamespace": "MaN.Editor",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Map",
+    "Unity.AI.Navigation",
+    "Unity.AI.Navigation.Editor",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.cesium.unity",
+      "expression": "1.0.0",
+      "define": "CESIUM_PRESENT"
+    }
+  ],
+  "noEngineReferences": false
+}
