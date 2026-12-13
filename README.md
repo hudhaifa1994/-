@@ -31,6 +31,7 @@
 | [`docs/20-Phases/Phase-4-Report-ar.md`](docs/20-Phases/Phase-4-Report-ar.md) | تقرير إنجاز المرحلة 4 — قرارات الحركة/الملاحة، 10 عيوب مكتشفة ومصلحة، حدود التحقق |
 | [`docs/20-Phases/Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md) | **دليل إعداد المرحلة 5** — الأنظمة الستة، تشغيل القتال، 198 اختبارًا جديدًا، معايير القبول الخمسة |
 | [`docs/20-Phases/Phase-5-Report-ar.md`](docs/20-Phases/Phase-5-Report-ar.md) | تقرير إنجاز المرحلة 5 — 4 أعطال مكتشفة ومصلحة (قتل جماعي، ضربة أولى، تثبيت يقتل، أثر صوتي ميت)، حدود التحقق |
+| [`docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md`](docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md) | **دليل التشغيل على Unity خطوة بخطوة** — من الاستنساخ إلى معركة تعمل: أوامر القوائم، التحقق، 14 عطلًا وحلولها، قائمة تحقق نهائية |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -63,6 +64,7 @@
    - **القتال يعمل تلقائيًا** — HUD يعرض القوة والخسائر والمعنويات. لا حاجة لأي أداة إضافية.
    - إن أردت أرقام الأسلحة الحقيقية: نفّذ `MaN → Phase 2 → Create Weapon Database` أولًا.
 9. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) ← [`Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md) ← [`Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md).
+   - **للتشغيل الفعلي على Unity:** [`Phase-5-Unity-Run-Guide-ar.md`](docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md) — دليل مفصّل من الاستنساخ إلى المعركة.
 
 ---
 

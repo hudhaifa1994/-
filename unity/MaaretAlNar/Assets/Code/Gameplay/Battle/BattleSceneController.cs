@@ -104,9 +104,13 @@ namespace MaN.Gameplay.Battle
 
         private void Update()
         {
-            // محرك القتال يُقدَّم بنفس شرط الحركة (القتال ينتظر التجهيز الكامل)
             if (!IsReady || Combat == null || _simulation == null) return;
-            if (!_autoSimulate) return;
+
+            // القتال يتبع **نفس** حالة الحركة: نفس الإيقاف المؤقت (Space) ونفس مضاعف الزمن (1-4).
+            //
+            // كان الشرط السابق `if (!_autoSimulate) return;` فقط — أي أن Space كان يوقف
+            // الحركة ويترك القتال مستمرًا. نتيجة: معركة تنتهي والوحدات واقفة.
+            if (!_simulation.IsRunning) return;
 
             Combat.Advance(Time.deltaTime, _simulation.TimeScale);
             _combatStatus = Combat.StatusLine;

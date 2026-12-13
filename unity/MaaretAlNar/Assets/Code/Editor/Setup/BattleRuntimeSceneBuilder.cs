@@ -84,7 +84,7 @@ namespace MaN.EditorTools.Setup
             var battleGo = new GameObject("Battle");
             var battle = battleGo.AddComponent<BattleSceneController>();
             battleGo.AddComponent<RuntimeNavMeshBuilder>();
-            battleGo.AddComponent<BattleBootstrap>();
+            var bootstrap = battleGo.AddComponent<BattleBootstrap>();
             var hud = battleGo.AddComponent<BattleHudBridge>();
 
             // ── 6. الربط عبر SerializedObject (لا عبر حقول خاصة) ──
@@ -101,6 +101,12 @@ namespace MaN.EditorTools.Setup
 
             Bind(hud, "_battle", battle);
             Bind(hud, "_cameras", modeController);
+
+            // الحلقة الإطارية تعتمد على هذا الربط: بلا `_battle` يسقط BattleBootstrap في
+            // Awake إلى enabled=false ولا تتحرك الوحدات إطلاقًا. كان هذا الربط غائبًا
+            // في المرحلة 4، وUnity لم تُنبّه لأن البحث الاحتياطي (FindFirstObjectByType)
+            // يعمل داخل المشهد نفسه فيُخفي المشكلة. الربط الصريح يضمن ترتيبًا حتميًا.
+            Bind(bootstrap, "_battle", battle);
 
             // ── 7. الحفظ في Build Settings ──
             EditorSceneManager.SaveScene(scene, BattleScenePath);
