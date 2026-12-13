@@ -38,6 +38,8 @@
 | [`docs/20-Phases/Phase-7-Setup-Guide-ar.md`](docs/20-Phases/Phase-7-Setup-Guide-ar.md) | **إعداد المرحلة 7** — بنية المستشار، الكواشف الخمسة، تشغيل الاختبارات و 6 سكربتات تحقق، الاستخدام في المشهد، 7 أعراض وحلولها، كيف يُضاف Online لاحقًا |
 | [`docs/20-Phases/Phase-7-Report-ar.md`](docs/20-Phases/Phase-7-Report-ar.md) | **تقرير المرحلة 7** — 3 عيوب حقيقية اكتشفها التحقق (JSON متسامح، خرق العقود، ترتيب ثغرات)، إثبات «قابلة للتطوير»، 903 تحقق رقمي |
 | [`docs/20-Phases/Headless-Smoke-Tests-Report-ar.md`](docs/20-Phases/Headless-Smoke-Tests-Report-ar.md) | **تشغيل `HeadlessSmokeTests`** — 8/8 منطقيًا بعد إصلاح عطل في الاختبار 3 (محاكاة فارغة تُعلن تعادلًا فلا زمن يُقاس)، تصريح صريح بأن C# لم يُجمَّع |
+| [`docs/20-Phases/تشغيل-على-VSCode-و-Unity-ar.md`](docs/20-Phases/تشغيل-على-VSCode-و-Unity-ar.md) | **دليل التشغيل على VS Code وUnity** ⭐ — فكّ الأرشيف، أول فتح، ربط VS Code (C# Dev Kit + Unity)، تشغيل 864 EditMode و5 PlayMode، سلسلة أوامر `MaN` الكاملة، 10 مشاكل وحلولها، قائمة تحقق |
+| [`dist/`](dist/) | **أرشيفات جاهزة للتحميل** — `MaaretAlNar-1.0-lite.zip` (760 KB، بلا Cesium) و`MaaretAlNar-1.0-full.zip` (761 KB)، كلاهما بمحتوى واحد: مشروع Unity + الوثائق + أدوات التحقق |
 | [`tools/verify/`](tools/verify/) | سكربتات التحقق العددي — ترجمة بايثون لمنطق المرحلة 7 + مطابقة `jsonschema` الحقيقي + محرّك `headless_smoke_engine.py` (8 اختبارات دخان) |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
