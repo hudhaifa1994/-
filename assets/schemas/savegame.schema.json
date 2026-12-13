@@ -1,0 +1,436 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://maaret-alnar.example/schemas/savegame.schema.json",
+  "title": "SaveGame",
+  "description": "حفظ حالة الجلسة: السيناريو، حالة الوحدات، القرارات المعلّقة، أوامر اللاعب، حالة LLM.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "saveId",
+    "createdAt",
+    "gameVersion",
+    "scenarioId",
+    "simulation",
+    "armies",
+    "playerState"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "saveId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F-]{36}$"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "gameVersion": {
+      "type": "string"
+    },
+    "scenarioId": {
+      "type": "string"
+    },
+    "simulation": {
+      "type": "object",
+      "required": [
+        "elapsedSeconds",
+        "tickRateHz",
+        "rngSeed"
+      ],
+      "properties": {
+        "elapsedSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tickRateHz": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "rngSeed": {
+          "type": "integer"
+        },
+        "speedMultiplier": {
+          "type": "number",
+          "enum": [
+            0,
+            1,
+            2,
+            4,
+            8
+          ]
+        },
+        "environment": {
+          "type": "object",
+          "properties": {
+            "timeOfDaySeconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "weather": {
+              "type": "string"
+            },
+            "windSpeedMps": {
+              "type": "number"
+            },
+            "windDirectionDeg": {
+              "type": "number"
+            },
+            "visibilityMeters": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "armies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "affiliation",
+          "units"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "affiliation": {
+            "type": "string",
+            "enum": [
+              "friendly",
+              "hostile"
+            ]
+          },
+          "strategy": {
+            "type": "string"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "echelon",
+                "position",
+                "strength",
+                "morale",
+                "cohesion",
+                "supply",
+                "readiness"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "parentId": {
+                  "type": "string"
+                },
+                "echelon": {
+                  "type": "string",
+                  "enum": [
+                    "army",
+                    "brigade",
+                    "battalion",
+                    "company",
+                    "platoon",
+                    "squad",
+                    "soldier"
+                  ]
+                },
+                "position": {
+                  "type": "object",
+                  "required": [
+                    "lat",
+                    "lon"
+                  ],
+                  "properties": {
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "altMeters": {
+                      "type": "number"
+                    }
+                  }
+                },
+                "headingDeg": {
+                  "type": "number",
+                  "minimum": 0,
+                  "exclusiveMaximum": 360
+                },
+                "strength": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "ready": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "wounded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "kia": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "mia": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "morale": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "cohesion": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "supply": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "readiness": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "ammo": {
+                  "type": "object",
+                  "properties": {
+                    "lightRounds": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "heavyRounds": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fuelLiters": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "currentOrder": {
+                  "type": "string",
+                  "enum": [
+                    "move",
+                    "attack",
+                    "defend",
+                    "retreat",
+                    "reinforce",
+                    "recon",
+                    "hold",
+                    "support",
+                    "none"
+                  ]
+                },
+                "orderIssuedAt": {
+                  "type": "number"
+                },
+                "orderEffectiveAt": {
+                  "type": "number"
+                },
+                "commsQuality": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "casualties": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "atSeconds": {
+                        "type": "number"
+                      },
+                      "kia": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "wounded": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "cause": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "playerState": {
+      "type": "object",
+      "required": [
+        "cameraMode",
+        "selectedUnitIds"
+      ],
+      "properties": {
+        "cameraMode": {
+          "type": "string",
+          "enum": [
+            "command",
+            "field"
+          ]
+        },
+        "cameraPosition": {
+          "type": "object",
+          "required": [
+            "lat",
+            "lon"
+          ],
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "altMeters": {
+              "type": "number"
+            }
+          }
+        },
+        "cameraYawDeg": {
+          "type": "number"
+        },
+        "cameraPitchDeg": {
+          "type": "number"
+        },
+        "cameraDistanceMeters": {
+          "type": "number",
+          "minimum": 1
+        },
+        "selectedUnitIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fieldSoldierId": {
+          "type": "string"
+        },
+        "activeWaypoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "unitId": {
+                "type": "string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "lat",
+                    "lon"
+                  ],
+                  "properties": {
+                    "lat": {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    "lon": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "altMeters": {
+                      "type": "number"
+                    }
+                  }
+                }
+              },
+              "formation": {
+                "type": "string",
+                "enum": [
+                  "column",
+                  "line",
+                  "wedge",
+                  "echelon",
+                  "diamond"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "advisor": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "offline",
+            "llm"
+          ]
+        },
+        "lastRequestId": {
+          "type": "string"
+        },
+        "pendingRecommendations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "atSeconds": {
+                "type": "number"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "acceptedRecommendationIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "checksum": {
+      "type": "string",
+      "description": "SHA-256 للحالة (كشف التلاعب/الانحراف)"
+    }
+  }
+}

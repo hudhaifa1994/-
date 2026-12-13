@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://maaret-alnar.example/schemas/replay.schema.json",
+  "title": "ReplayRecording",
+  "description": "تسجيل الإعادة: أحداث مرتبة زمنيًا + snapshots دورية + checksums للتحقق من الحتمية.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "scenarioId",
+    "gameVersion",
+    "metadata",
+    "events"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "scenarioId": {
+      "type": "string"
+    },
+    "gameVersion": {
+      "type": "string"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "startedAt",
+        "tickRateHz",
+        "rngSeed",
+        "durationSeconds"
+      ],
+      "properties": {
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "tickRateHz": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "rngSeed": {
+          "type": "integer"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "playerArmyId": {
+          "type": "string"
+        },
+        "enemyArmyId": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "victory",
+            "defeat",
+            "draw",
+            "aborted",
+            "in-progress"
+          ]
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tick",
+          "type"
+        ],
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "order-issued",
+              "order-received",
+              "unit-moved",
+              "contact",
+              "detection",
+              "fire",
+              "hit",
+              "kill",
+              "vehicle-damaged",
+              "vehicle-destroyed",
+              "explosion",
+              "morale-change",
+              "cohesion-change",
+              "rout",
+              "surrender",
+              "supply-delivered",
+              "supply-cut",
+              "casualty-evacuated",
+              "comms-lost",
+              "comms-restored",
+              "advisor-request",
+              "advisor-response",
+              "advisor-accepted",
+              "advisor-rejected",
+              "objective-captured",
+              "strategic-reassessment",
+              "battle-ended"
+            ]
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "targetUnitId": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object",
+            "description": "بيانات خاصة بنوع الحدث (مواقع، قيم، معرفات توصيات...)"
+          },
+          "pos": {
+            "$ref": "#/definitions/latlon"
+          }
+        }
+      }
+    },
+    "snapshots": {
+      "type": "array",
+      "description": "لقطات دورية (كل 10 ثوانٍ) لتسريع التنقل الزمني وحماية من انحراف الفاصلة العائمة.",
+      "items": {
+        "type": "object",
+        "required": [
+          "tick",
+          "checksum"
+        ],
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "blob": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "description": "الحالة المضغوطة (اختياري)"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "latlon": {
+      "type": "object",
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "altMeters": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}
