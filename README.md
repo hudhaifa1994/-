@@ -20,6 +20,7 @@
 | [`docs/90-Reference/Licensing-and-Compliance-ar.md`](docs/90-Reference/Licensing-and-Compliance-ar.md) | **وثيقة الترخيص والامتثال** — قيود Cesium ion وGoogle 3D Tiles والأصول، مع مسارات بديلة |
 | [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 12 معركة تاريخية موثقة بإحداثياتها وخططها وتصنيفها |
 | [`docs/90-Reference/AAR-Template-ar.md`](docs/90-Reference/AAR-Template-ar.md) | قالب مراجعة ما بعد المعركة (After Action Review) |
+| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…010)** — قراراتك الثلاثة موثّقة هنا |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -91,13 +92,15 @@
 
 ---
 
-## 🧑‍✈️ الأسئلة المفتوحة (الحد الأقصى: 3)
+## 🧑‍✈️ قرارات المستخدم (2026-12-13) — الأسئلة الثلاثة
 
-تُطرح جميعها في نهاية تقرير المرحلة 0، وتُوثَّق هنا أيضًا:
+| # | السؤال | القرار |
+|---|---|---|
+| 1 | الهدف الإنتاجي | **بحث/تدريب داخلي، غير تجاري** → Cesium ion Community مسموح، وGoogle 3D Tiles عبر Cesium ion (1,000 root/شهر) مع الإسناد. التفاصيل في **ADR-004** |
+| 2 | الساحة الافتراضية | **ساحة أخرى — بانتظار التسمية** → `MapAnchor` إعداد (lat/lon/heading) بلا hardcode. الافتراضي المؤقت للاختبار: العلمين. **ADR-006 معلّق** |
+| 3 | اللعب الجماعي | **مؤجل مع تخطيط معماري** → فصل Command/State، أوامر قابلة للإرسال، بدون Netcode حتى المرحلة 9+. **ADR-005** |
 
-1. **الهدف الإنتاجي:** لعبة تجارية (Steam) أم بحث/تدريب داخلي؟ → يحدد مسار البيانات (Google أم مفتوح المصدر) ورخصة Cesium ion.
-2. **الخريطة الافتراضية:** هل نبدأ بـ **العلمين 1942** كساحة رئيسية (تضاريس صحراوية + معركة تاريخية موثقة)، مع دعم إحداثيات حرة لاحقًا؟
-3. **جمهور اللعب:** لاعب فرد (Single-player) فقط في الإصدار الأول، أم نضع Netcode من البداية في التصميم؟
+📄 السجل الكامل: [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md)
 
 ---
 

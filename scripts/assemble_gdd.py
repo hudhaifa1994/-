@@ -31,14 +31,14 @@ PARTS = [
 TOC = """---
 title: "Ma'rakat Al-Nār — Game Design Document"
 version: "1.0"
-status: "Phase 0 — Approved Pending Confirmation"
+status: "Phase 0 — Approved (research/non-commercial, ADR-004)"
 date: "2026-12-13"
 language: "ar (RTL)"
 ---
 
 > **ملاحظة محرّر:** هذه الوثيقة مُجمَّعة آليًا من `docs/00-GDD/parts/` عبر `scripts/assemble_gdd.py`.
 > لا تُعدّل الملف النهائي يدويًا؛ عدّل الأجزاء ثم أعد التجميع.
-> الوثائق المرافقة: [البنية التقنية](../10-Architecture/Technical-Architecture-v1.0-ar.md) · [الامتثال](../90-Reference/Licensing-and-Compliance-ar.md) · [كتالوج المعارك](../90-Reference/Historical-Battles-Catalog-ar.md).
+> الوثائق المرافقة: [البنية التقنية](../10-Architecture/Technical-Architecture-v1.0-ar.md) · [الامتثال](../90-Reference/Licensing-and-Compliance-ar.md) · [كتالوج المعارك](../90-Reference/Historical-Battles-Catalog-ar.md) · [سجل القرارات](../90-Reference/Decision-Log-ar.md).
 
 ## فهرس المحتويات
 
