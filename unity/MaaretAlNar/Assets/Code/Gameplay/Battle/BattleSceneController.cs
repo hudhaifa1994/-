@@ -70,6 +70,13 @@ namespace MaN.Gameplay.Battle
         [SerializeField, Tooltip("دقة شبكة الارتفاعات لمحرك الكشف (LoS). أعلى = أدق وأثقل.")]
         private int _losResolution = 129;
 
+        [Header("الذكاء (المرحلة 6)")]
+        [SerializeField, Tooltip("تشغيل ذكاء العدو — يتكتيك ويقرر عملياتيًا. أوقفه لمعركة بلا مناورة.")]
+        private bool _enableAi = true;
+
+        [SerializeField, Tooltip("استراتيجية العدو — تُقرأ من شاشة الإعداد ثم تُطبَّق هنا.")]
+        private StrategyType _enemyStrategy = StrategyType.FullAssault;
+
         [Header("الحالة (للقراءة)")]
         [SerializeField] private string _status = "لم يبدأ";
         [SerializeField] private int _blueGroups;
@@ -237,6 +244,20 @@ namespace MaN.Gameplay.Battle
 
                 Debug.Log($"[Battle] القتال: {AllGroups.Count} وحدة · " +
                           $"بذرة {_combatSeed} · {WeaponLibrary.LoadedCount} سلاح محمّل");
+
+                // ── الذكاء (المرحلة 6) ──
+                if (_enableAi)
+                {
+                    // استراتيجية العدو من السيناريو إن وُجدت، وإلا من الـ Inspector.
+                    StrategyType strategy = Scenario != null
+                        ? StrategyOf(Scenario, Affiliation.Hostile)
+                        : _enemyStrategy;
+
+                    Combat.EnableAi(strategy, _combatSeed);
+
+                    Debug.Log($"[Battle] الذكاء: مفعّل · استراتيجية " +
+                              $"{CombatDirector.ArabicStrategy(strategy)}");
+                }
             }
 
             _loadSeconds = Time.realtimeSinceStartup - started;
@@ -244,7 +265,12 @@ namespace MaN.Gameplay.Battle
             _status = $"جاهز — {_blueGroups} أزرق / {_redGroups} أحمر · {_loadSeconds:F1}s";
 
             if (Combat != null)
+            {
                 _status += $" · قتال مفعّل (بذرة {_combatSeed})";
+
+                if (Combat.IsAiEnabled)
+                    _status += " · ذكاء مفعّل";
+            }
 
             Debug.Log($"[Battle] {_status} · NavMesh {_navBuildMs:F0}ms");
             ScenarioLoaded?.Invoke(Scenario);
@@ -543,6 +569,12 @@ namespace MaN.Gameplay.Battle
 
         public MovementSimulation Simulation => _simulation;
 
+        /// <summary>حالة القائد المعادي (للعرض في HUD).</summary>
+        public string CommanderStatus => Combat?.CommanderStatus ?? "لا ذكاء";
+
+        /// <summary>تقرير قرارات الذكاء (لعرضه في HUD عند الطلب).</summary>
+        public string AiReport => Combat?.Ai?.BuildReport(12) ?? "لا قرارات";
+
         public void IssueMoveOrder(Vector3 destination, Affiliation side)
         {
             if (_simulation == null) return;
@@ -566,6 +598,22 @@ namespace MaN.Gameplay.Battle
             }
 
             Debug.Log($"[Battle] أمر حركة {side}: {index} مجموعة → {destination}");
+        }
+
+        /// <summary>
+        /// يقرأ استراتيجية جانب من السيناريو المحمَّل.
+        ///
+        /// الاستراتيجية تُختار في شاشة الإعداد (المرحلة 3) وتُحفظ في
+        /// <c>ArmyComposition.Strategy</c>. إن لم يتضمّن السيناريو تكوينًا
+        /// للجانب، نستخدم الافتراضي بدل الانهيار.
+        /// </summary>
+        private static StrategyType StrategyOf(ScenarioDefinition scenario, Affiliation side)
+        {
+            ArmyComposition army = side == Affiliation.Friendly
+                ? scenario.FriendlyArmy
+                : scenario.HostileArmy;
+
+            return army?.Strategy ?? StrategyType.FullAssault;
         }
 
         private void Fail(string message)

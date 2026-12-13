@@ -43,6 +43,20 @@ namespace MaN.Simulation.Battle
         /// <summary>هل هذه وحدة قيادة؟ (انقطاعها = خسارة C2)</summary>
         public bool IsCommandElement { get; }
 
+        /// <summary>
+        /// الدور التكتيكي (مشاة، مدرع، مدفعية، استطلاع...) — يقرأه الذكاء
+        /// لاختيار السلوك، وتقرأه المحاكاة لتخصيص قدرات خاصة.
+        /// </summary>
+        public UnitRole Role { get; }
+
+        /// <summary>
+        /// سرعة المشي القصوى (م/ث) — سقف ما تستطيع الوحدة تحقيقه.
+        ///
+        /// تُستخدم في قرارات الذكاء («هل وصلت؟» = السرعة الحالية قريبة من
+        /// الصفر) وفي كشف التعليق («أمرت بالحركة ولم تتحرك 5 ثوانٍ»).
+        /// </summary>
+        public float MaxSpeedMps { get; }
+
         private float _baseHitProbabilityCache = -1f;
 
         // ── الحالة المتغيرة ──
@@ -103,7 +117,9 @@ namespace MaN.Simulation.Battle
             float morale,
             float cohesion,
             float armorMm = 0f,
-            bool isCommandElement = false)
+            bool isCommandElement = false,
+            UnitRole role = UnitRole.Infantry,
+            float maxSpeedMps = 1.4f)
         {
             Id = id;
             Side = side;
@@ -116,7 +132,22 @@ namespace MaN.Simulation.Battle
             MovementType = movementType;
             ArmorMm = Math.Max(0f, armorMm);
             IsCommandElement = isCommandElement;
+            Role = role;
             Combat = CombatState.New(Math.Max(0, strength), morale, cohesion);
+
+            // سرعة افتراضية حسب نوع الحركة إن لم تُمرَّر صريحة.
+            // الأرقام مشتقة من MoveProfile في طبقة اللعب (مشاة ~1.4،
+            // مدولبة ~8، مجنزرة ~6، جوية ~40) — مرجع ADR-033.
+            MaxSpeedMps = maxSpeedMps > 0f
+                ? maxSpeedMps
+                : movementType switch
+                {
+                    MovementType.Foot => 1.4f,
+                    MovementType.Wheeled => 8f,
+                    MovementType.Tracked => 6f,
+                    MovementType.Air => 40f,
+                    _ => 0f
+                };
         }
 
         /// <summary>الموقع في فضاء الميدان (شرق، شمال).</summary>

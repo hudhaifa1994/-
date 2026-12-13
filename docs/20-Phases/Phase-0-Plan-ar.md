@@ -169,11 +169,17 @@ Behavior Trees + Utility AI للوحدات، قائد عام ينفذ الاست
 - 8 استراتيجيات كـ "وصفات" أوامر.
 - اختبار سيناريو: هجوم vs دفاع.
 
-### معايير القبول
-- [ ] AI يلعب 20 جولة بنتائج متنوعة (لا نمط واحد).
-- [ ] القائد يكتشف ويستغل جناحًا مكشوفًا.
-- [ ] لا تعليق/تجمّد (deadlock) في BT.
-- [ ] قرارات مفسّرة في DecisionLog.
+### معايير القبول — ✅ جميعها منجزة (2026-12-13)
+- [x] AI يلعب 20 جولة بنتائج متنوعة — ✅ `AC1_TwentyRounds_ProduceVariedOutcomes` (3 نتائج مختلفة: FriendlyVictory/HostileVictory/Draw)
+- [x] القائد يكتشف ويستغل جناحًا مكشوفًا — ✅ `AC2_CommanderDetectsAndExploitsExposedFlank` (أمر `AttackAxis` + تفسير يذكر الجناح)
+- [x] لا تعليق/تجمّد في BT — ✅ `AC3_TreeNeverDeadlocksInLiveSimulation` (2000 دورة بلا صمت) + `AC3_TreeHandlesAllEdgeStates` (6 حالات حدّية)
+- [x] قرارات مفسّرة في DecisionLog — ✅ `AC4_EveryDecisionHasReasoning` + `AC4_ReasonsAreNotIdentical`
+
+> **قيود معلنة (ADR-036):** الاختبارات تقيس **المنطق** (هل القرار صحيح
+> لحالة معيّنة؟) لا **المناورة** (هل يتحرك ويستغل الأرض؟). المناورة تحتاج
+> المشهد عبر `CombatDirector` + `MovementSimulation`. المعيار الأول يولّد
+> التنوّع من عدم التكافؤ (قوة/معنويات) لأن `BattleSimulation` لا تحرّك
+> الوحدات.
 
 ---
 

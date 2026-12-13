@@ -1,16 +1,16 @@
 # 🎖️ معركة النار — Ma'rakat Al-Nār
 
 **لعبة محاكاة معارك عسكرية تكتيكية ثلاثية الأبعاد** | 3D Tactical Military Battle Simulator
-**الإصدار:** 0.6.0-phase5 (محرك القتال) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
+**الإصدار:** 0.7.0-phase6 (الذكاء الاصطناعي) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
 
 ---
 
-> **حالة المشروع:** **المراحل 0–5 مكتملة** — وثائق معمارية كاملة (GDD + بنية تقنية + **32 ADR**) + مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain) + **طبقة دومين كاملة** (شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + **شاشة إعداد معركة كاملة بـ UI Toolkit** + **محرك حركة حتمي** (تكامل حركي، 5 تشكيلات، NavMesh وقت التشغيل، نشر من السيناريو، كاميرا RTS + ميدانية بتبديل <100ms) + **محرك قتال كامل بلا UnityEngine** (خط نظر DDA، بالستيات واختراق، انفجارات وشظايا، خسائر متراكمة، معنويات وتماسك، إمداد بالعقد، إخلاء طبي، اتصالات C2، ضباب حرب، تجميع تشكيلات) + 3 ساحات يمنية + 3 سيناريوهات + **644 حالة اختبار EditMode + 5 PlayMode**.
-> **المرحلة التالية:** المرحلة 6 (الذكاء الاصطناعي — Behavior Trees، Utility AI، قائد معادٍ). **بانتظار تأكيدك.**
+> **حالة المشروع:** **المراحل 0–6 مكتملة** — وثائق معمارية كاملة (GDD + بنية تقنية + **36 ADR**) + مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain) + **طبقة دومين كاملة** (شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + **شاشة إعداد معركة كاملة بـ UI Toolkit** + **محرك حركة حتمي** (تكامل حركي، 5 تشكيلات، NavMesh وقت التشغيل) + **محرك قتال كامل بلا UnityEngine** (خط نظر DDA، بالستيات، خسائر، معنويات، إمداد، إخلاء، اتصالات، ضباب حرب) + **ذكاء اصطناعي بثلاث طبقات** (شجرة سلوك بـ12 عقدة، Utility AI بعتبة 0.15، قائد عملياتي بثماني استراتيجيات، سجل قرارات مُفسَّر) + 3 ساحات يمنية + 3 سيناريوهات + **753 حالة اختبار EditMode + 5 PlayMode**.
+> **المرحلة التالية:** المرحلة 7 (مستشار LLM — Online + Offline بقواعد). **بانتظار تأكيدك.**
 
 ---
 
-## 📦 محتويات المشروع (المراحل 0–5)
+## 📦 محتويات المشروع (المراحل 0–6)
 
 | الملف | المحتوى |
 |---|---|
@@ -32,6 +32,8 @@
 | [`docs/20-Phases/Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md) | **دليل إعداد المرحلة 5** — الأنظمة الستة، تشغيل القتال، 198 اختبارًا جديدًا، معايير القبول الخمسة |
 | [`docs/20-Phases/Phase-5-Report-ar.md`](docs/20-Phases/Phase-5-Report-ar.md) | تقرير إنجاز المرحلة 5 — 4 أعطال مكتشفة ومصلحة (قتل جماعي، ضربة أولى، تثبيت يقتل، أثر صوتي ميت)، حدود التحقق |
 | [`docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md`](docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md) | **دليل التشغيل على Unity خطوة بخطوة** — من الاستنساخ إلى معركة تعمل: أوامر القوائم، التحقق، 14 عطلًا وحلولها، قائمة تحقق نهائية |
+| [`docs/20-Phases/Phase-6-Setup-Guide-ar.md`](docs/20-Phases/Phase-6-Setup-Guide-ar.md) | **إعداد المرحلة 6** — البنية التسعة ملفات، تشغيل اختبارات الذكاء، التحقق البصري، 10 أعراض وحلولها |
+| [`docs/20-Phases/Phase-6-Report-ar.md`](docs/20-Phases/Phase-6-Report-ar.md) | **تقرير المرحلة 6** — 5 أعطال مكتشفة (بلاك بورد مشترك، التفاف معكوس، تقدّم نحو الأصل، ثابت مُهمَل، اختبار يقيس الخطأ)، معايير القبول، حدود التحقق |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -63,7 +65,7 @@
    - في المعركة: **Tab** لتبديل الكاميرا، **M** لأمر حركة، **1-4** لتسريع الزمن.
    - **القتال يعمل تلقائيًا** — HUD يعرض القوة والخسائر والمعنويات. لا حاجة لأي أداة إضافية.
    - إن أردت أرقام الأسلحة الحقيقية: نفّذ `MaN → Phase 2 → Create Weapon Database` أولًا.
-9. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) ← [`Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md) ← [`Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md).
+9. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) ← [`Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md) ← [`Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md) ← [`Phase-6-Setup-Guide-ar.md`](docs/20-Phases/Phase-6-Setup-Guide-ar.md).
    - **للتشغيل الفعلي على Unity:** [`Phase-5-Unity-Run-Guide-ar.md`](docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md) — دليل مفصّل من الاستنساخ إلى المعركة.
 
 ---
@@ -128,7 +130,8 @@
         │   │               Battle — محرك القتال بلا UnityEngine (المرحلة 5)
         │   └── Editor/     Domain + Map + Setup tools (menus MaN → …)
         ├── UI/Setup/       SetupWizard.uxml + .uss
-        ├── Tests/          EditMode 644 + PlayMode 5
+        ├── Ai/             الذكاء (BT + Utility + قائد + قرارات) — 2,648 سطر
+        ├── Tests/          EditMode 753 + PlayMode 5
         └── StreamingAssets/Dem/
 ```
 
@@ -162,6 +165,6 @@
 
 <div dir="rtl">
 
-**التالي:** افتح المشروع، شغّل **بوابة الدخان** (`HeadlessSmoke` — 8 حالات، أقل من ثانية، بلا أصول)، ثم نفّذ أدوات المراحل 1–4، ثم الاختبارات كاملة (644 EditMode + 5 PlayMode)، وأخيرًا اكتب **«ابدأ المرحلة 6»**.
+**التالي:** افتح المشروع، شغّل **بوابة الدخان** (`HeadlessSmoke` — 8 حالات، أقل من ثانية، بلا أصول)، ثم نفّذ أدوات المراحل 1–4، ثم الاختبارات كاملة (753 EditMode + 5 PlayMode)، وأخيرًا اكتب **«ابدأ المرحلة 7»**.
 
 </div>

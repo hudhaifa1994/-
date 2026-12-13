@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MaN.Domain.Definitions;
 using MaN.Domain.Model;
 using MaN.Gameplay.Formations;
+using MaN.Simulation.Ai;
 using MaN.Simulation.Battle;
 using MaN.Simulation.Combat;
 using MaN.Simulation.Vision;
@@ -32,6 +33,20 @@ namespace MaN.Gameplay.Battle
 
         private float _accumulatedTime;
 
+        /// <summary>
+        /// طبقة الذكاء التكتيكي (المرحلة 6). اختيارية: إن كانت <c>null</c>
+        /// تعمل المعركة كما في المرحلة 5 (الوحدات تقاتل بلا مناورة).
+        /// </summary>
+        private AiDirector _ai;
+
+        /// <summary>القائد العملياتي — يُنشأ للجانب المعادي فقط (خصم بشري).</summary>
+        private CommanderAi _commander;
+
+        private StrategyType _strategy = StrategyType.FullAssault;
+
+        /// <summary>الزمن المتراكم للمعركة (للقائد والذكاء).</summary>
+        private float _battleTime;
+
         /// <summary>الحدث: مجموعة تغيّرت حالتها (للتحديث البصري).</summary>
         public event Action<CombatGroup, BattleEvent> GroupStateChanged;
 
@@ -39,6 +54,20 @@ namespace MaN.Gameplay.Battle
         public event Action<BattleOutcome, string> BattleEnded;
 
         public BattleSimulation Battle => _battle;
+
+        /// <summary>منسّق الذكاء (null إن لم يُفعَّل).</summary>
+        public AiDirector Ai => _ai;
+
+        /// <summary>القائد المعادي (null إن لم يُنشأ).</summary>
+        public CommanderAi Commander => _commander;
+
+        /// <summary>هل الذكاء مفعّل؟</summary>
+        public bool IsAiEnabled => _ai != null;
+
+        /// <summary>آخر أمر عملياتي من القائد (للعرض).</summary>
+        public string CommanderStatus => _commander == null
+            ? "لا قائد"
+            : $"استراتيجية: {ArabicStrategy(_strategy)} · آخر أمر: {_commander.LastOrder.Kind}";
         public bool IsFinished => _battle.IsFinished;
         public BattleOutcome Outcome => _battle.Outcome;
 
@@ -207,6 +236,11 @@ namespace MaN.Gameplay.Battle
             while (_accumulatedTime >= tickSeconds && maxTicks-- > 0 && !IsFinished)
             {
                 _accumulatedTime -= tickSeconds;
+                _battleTime += tickSeconds;
+
+                // الذكاء قبل كل tick: النية جاهزة حين يُنفَّذ الاشتباك.
+                RunAi(_battleTime);
+
                 _battle.Tick();
                 SyncFromBattle();
             }
@@ -216,9 +250,162 @@ namespace MaN.Gameplay.Battle
         public void TickOnce()
         {
             if (IsFinished) return;
+
+            _battleTime += _battle.Settings.TickSeconds;
+
+            RunAi(_battleTime);
+
             _battle.Tick();
             SyncFromBattle();
         }
+
+        /// <summary>
+        /// يشغّل الذكاء: تتكتيك الوحدات + قرار القائد.
+        /// </summary>
+        private void RunAi(float timeSeconds)
+        {
+            if (_ai == null) return;
+
+            _ai.Tick(timeSeconds);
+
+            ApplyAiDestinations();
+
+            RunCommander(timeSeconds);
+        }
+
+        /// <summary>
+        /// يحوّل النيات الحركية من المحاكاة إلى أوامر حركة للمجموعات.
+        ///
+        /// هذا هو **الجسر** بين طبقة الذكاء (التي تعمل بالإحداثيات)
+        /// وطبقة الحركة (التي تعمل بـ Vector3 و OrderDestination).
+        /// </summary>
+        private void ApplyAiDestinations()
+        {
+            for (int i = 0; i < _groups.Count; i++)
+            {
+                CombatGroup group = _groups[i];
+
+                if (!_unitByGroupId.TryGetValue(group.Id, out BattleUnit unit)) continue;
+                if (!_ai.TryGetIntendedDestination(unit.Id, out float east, out float north)) continue;
+
+                // إطارات: شرق→x، شمال→z (نفس تحويل BindGroups العكسي).
+                var target = new Vector3(east, group.Body.Position.y, north);
+
+                // هامش 30م يمنع إعادة تعيين الوجهة كل تقييم.
+                if ((target - group.OrderDestination).sqrMagnitude < 900f) continue;
+
+                group.OrderDestination = target;
+            }
+        }
+
+        /// <summary>
+        /// يشغّل القائد العملياتي كل فاصل قرار (45 ث).
+        /// </summary>
+        private void RunCommander(float timeSeconds)
+        {
+            if (_commander == null) return;
+            if (!_commander.ShouldDecide(timeSeconds)) return;
+
+            OperationalPicture picture = BattleView.BuildFromBattle(
+                _battle.Units, Affiliation.Hostile);
+
+            OperationalOrder? order = _commander.Decide(picture, timeSeconds);
+
+            if (order == null) return;
+
+            ApplyOperationalOrder(order.Value);
+        }
+
+        /// <summary>يطبّق أمرًا عملياتيًا على مجموعات العدو.</summary>
+        private void ApplyOperationalOrder(in OperationalOrder order)
+        {
+            switch (order.Kind)
+            {
+                case OrderKind.AttackAxis:
+                    // نوجّه العدو نحو مركز قواتنا بزاوية المحور.
+                    foreach (CombatGroup group in _groups)
+                    {
+                        if (group.Side != Affiliation.Hostile) continue;
+                        if (group.Echelon != EchelonType.Battalion &&
+                            group.Echelon != EchelonType.Company) continue;
+
+                        float rad = order.AxisDegrees * Mathf.Deg2Rad;
+                        var delta = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)) * 1500f;
+                        group.OrderDestination = group.Body.Position + delta;
+                    }
+                    break;
+
+                case OrderKind.MoveTo:
+                case OrderKind.CommitReserve:
+                    foreach (CombatGroup group in _groups)
+                    {
+                        if (group.Side != Affiliation.Hostile) continue;
+                        if (group.Echelon != EchelonType.Battalion) continue;
+
+                        group.OrderDestination = new Vector3(
+                            order.EastMeters, group.Body.Position.y, order.NorthMeters);
+                    }
+                    break;
+
+                case OrderKind.Withdraw:
+                    foreach (CombatGroup group in _groups)
+                    {
+                        if (group.Side != Affiliation.Hostile) continue;
+                        if (group.Echelon != EchelonType.Battalion &&
+                            group.Echelon != EchelonType.Company) continue;
+
+                        group.OrderDestination = new Vector3(
+                            order.EastMeters, group.Body.Position.y, order.NorthMeters);
+                    }
+                    break;
+
+                case OrderKind.HoldLine:
+                    // الثبات: نُبقي الوجهة الحالية (لا أمر جديد).
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// يفعّل الذكاء للأطراف المعادية (الخصم المحوسب).
+        /// </summary>
+        /// <param name="strategy">استراتيجية العدو.</param>
+        /// <param name="seed">بذرة (غير مستخدمة حاليًا — للحتمية المستقبلية).</param>
+        public void EnableAi(StrategyType strategy = StrategyType.FullAssault, int seed = 202512)
+        {
+            EnableAi(strategy, Affiliation.Hostile, seed);
+        }
+
+        /// <summary>
+        /// يفعّل الذكاء لجانب معيّن.
+        /// </summary>
+        public void EnableAi(StrategyType strategy, Affiliation side, int seed = 202512)
+        {
+            if (_ai == null)
+                _ai = new AiDirector(_battle);
+
+            _strategy = strategy;
+            _commander = new CommanderAi(strategy, _ai.Log);
+
+            Debug.Log($"[AI] مفعّل — استراتيجية {ArabicStrategy(strategy)} · " +
+                      $"جانب {side} · بذرة {seed}");
+        }
+
+        /// <summary>يعطّل الذكاء (تعود المعركة لسلوك المرحلة 5).</summary>
+        public void DisableAi() => _ai = null;
+
+        /// <summary>الاسم العربي للاستراتيجية (للعرض).</summary>
+        public static string ArabicStrategy(StrategyType strategy) => strategy switch
+        {
+            StrategyType.FullAssault => "هجوم شامل",
+            StrategyType.DefenseInDepth => "دفاع متعمق",
+            StrategyType.Envelopment => "تطويق",
+            StrategyType.Pincer => "كمّاشة",
+            StrategyType.Attrition => "استنزاف",
+            StrategyType.Ambush => "كمين",
+            StrategyType.CenterBreakthrough => "اختراق المركز",
+            StrategyType.ElasticDefense => "دفاع مرن",
+            _ => strategy.ToString()
+        };
 
         /// <summary>
         /// ينقل الحالة من المحاكاة إلى الكائنات المرئية.
