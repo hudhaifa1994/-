@@ -3,10 +3,12 @@
   "rootNamespace": "MaN.Editor",
   "references": [
     "MaN.Foundation",
+    "MaN.Domain",
     "MaN.Map",
     "Unity.AI.Navigation",
     "Unity.AI.Navigation.Editor",
-    "Unity.Newtonsoft.Json"
+    "Unity.Newtonsoft.Json",
+    "MaN.Gameplay"
   ],
   "includePlatforms": [
     "Editor"

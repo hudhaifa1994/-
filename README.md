@@ -1,16 +1,16 @@
 # 🎖️ معركة النار — Ma'rakat Al-Nār
 
 **لعبة محاكاة معارك عسكرية تكتيكية ثلاثية الأبعاد** | 3D Tactical Military Battle Simulator
-**الإصدار:** 0.2.0-phase1 (نظام الخريطة) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
+**الإصدار:** 0.3.0-phase2 (نموذج البيانات الهرمي والأسلحة) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
 
 ---
 
-> **حالة المشروع:** **المرحلة 1 مكتملة** — مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain, Runtime) + 3 ساحات يمنية + 33 اختبارًا + أدوات محرر.
-> **المرحلة التالية:** المرحلة 2 (نموذج البيانات الهرمي والأسلحة ScriptableObjects). **بانتظار تأكيدك.**
+> **حالة المشروع:** **المرحلتان 1 و2 مكتملتان** — مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain, Runtime) + **طبقة دومين كاملة** (شجرة جيش Army→Brigade→Battalion→Company→Platoon، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + 3 ساحات يمنية + 3 سيناريوهات + **175 حالة اختبار**.
+> **المرحلة التالية:** المرحلة 3 (شاشة الإعداد، الميزانية، الاستراتيجيات، مناطق الانتشار). **بانتظار تأكيدك.**
 
 ---
 
-## 📦 محتويات المشروع (المراحل 0 و1)
+## 📦 محتويات المشروع (المراحل 0 و1 و2)
 
 | الملف | المحتوى |
 |---|---|
@@ -20,9 +20,11 @@
 | [`docs/90-Reference/Licensing-and-Compliance-ar.md`](docs/90-Reference/Licensing-and-Compliance-ar.md) | **وثيقة الترخيص والامتثال** — قيود Cesium ion وGoogle 3D Tiles والأصول، مع مسارات بديلة |
 | [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 15 سيناريو (12 تاريخيًا + 3 ساحات يمنية حديثة) بإحداثياتها وخططها وتصنيفها |
 | [`docs/90-Reference/AAR-Template-ar.md`](docs/90-Reference/AAR-Template-ar.md) | قالب مراجعة ما بعد المعركة (After Action Review) |
-| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…015)** — قراراتك الثلاثة + قرارات المرحلة 1 |
+| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…019)** — قراراتك الثلاثة + قرارات المرحلتين 1 و2 |
 | [`docs/20-Phases/Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) | **دليل إعداد المرحلة 1** — فتح المشروع، توليد الساحات، DEM، URP، اختبار القبول |
 | [`docs/20-Phases/Phase-1-Report-ar.md`](docs/20-Phases/Phase-1-Report-ar.md) | تقرير إنجاز المرحلة 1 — الملفات، القرارات، معايير القبول |
+| [`docs/20-Phases/Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) | **دليل إعداد المرحلة 2** — طبقة الدومين، توليد الأسلحة والقوالب والسيناريوهات، 142 اختبارًا، معايير القبول |
+| [`docs/20-Phases/Phase-2-Report-ar.md`](docs/20-Phases/Phase-2-Report-ar.md) | تقرير إنجاز المرحلة 2 — العيوب المكتشفة والمصلحة، حدود المرحلة، التحقق |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -38,7 +40,13 @@
    - `MaN → Phase 1 → Generate Procedural DEMs (dev only)` (أو استورد SRTM/Copernicus)
    - `MaN → Phase 1 → Build Battle Scene`
    - اضغط **Play**.
-6. **الدليل الكامل:** [`docs/20-Phases/Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md).
+6. **المرحلة 2** — نفّذ بالترتيب (بعد اختفاء أخطاء الترجمة):
+   - `MaN → Phase 2 → Create Weapon Database`
+   - `MaN → Phase 2 → Create Unit Templates`
+   - `MaN → Phase 2 → Create Domain Assets`
+   - `MaN → Phase 2 → Build Yemen Scenarios`
+   - ثم `Window → General → Test Runner → EditMode → Run All` (142 حالة).
+7. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ثم [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md).
 
 ---
 
@@ -48,7 +56,7 @@
 |---|---|---|
 | 0 | **GDD + البنية** | ✅ هذه الحزمة |
 | 1 | إعداد المشروع + الخريطة الحقيقية | ✅ مشروع Unity 6.7، GeoMath، DEM، Terrain، 3 ساحات يمنية، أدوات، 33 اختبارًا |
-| 2 | نموذج البيانات الهرمي + الأسلحة | ScriptableObjects، شجرة الجيش، تكوين الوحدات، فاليديتور، أدوات محرر |
+| 2 | نموذج البيانات الهرمي + الأسلحة | ✅ طبقة دومين نقية، شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية/توازن، مُولِّد حتمي، رمز NATO، 3 سيناريوهات، 142 اختبارًا |
 | 3 | شاشة الإعداد | Setup Wizard (6 خطوات)، ميزانية النقاط، الاستراتيجيات، الطقس، مناطق الانتشار |
 | 4 | الحركة والملاحة والكاميرات | RTS Camera، Third-Person، NavMesh Surface وقت التشغيل، تشكيلات الحركة |
 | 5 | محرك القتال | بالستيات ECS، LoS/Cover، إصابات، معنويات، إمداد، ضباب الحرب |

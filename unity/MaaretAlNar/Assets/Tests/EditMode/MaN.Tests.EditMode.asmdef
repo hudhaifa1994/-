@@ -3,6 +3,7 @@
   "rootNamespace": "MaN.Tests.EditMode",
   "references": [
     "MaN.Foundation",
+    "MaN.Domain",
     "MaN.Map",
     "Unity.AI.Navigation",
     "Unity.Newtonsoft.Json",
