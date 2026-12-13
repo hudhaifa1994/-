@@ -77,6 +77,10 @@ namespace MaN.Gameplay.Battle
         [SerializeField, Tooltip("استراتيجية العدو — تُقرأ من شاشة الإعداد ثم تُطبَّق هنا.")]
         private StrategyType _enemyStrategy = StrategyType.FullAssault;
 
+        [Header("المستشار (المرحلة 7)")]
+        [SerializeField, Tooltip("تفعيل المستشار المحلي — يوصي فقط، لا ينفّذ. أوقفه لمعركة بلا نصائح.")]
+        private bool _enableAdvisor = true;
+
         [Header("الحالة (للقراءة)")]
         [SerializeField] private string _status = "لم يبدأ";
         [SerializeField] private int _blueGroups;
@@ -258,6 +262,19 @@ namespace MaN.Gameplay.Battle
                     Debug.Log($"[Battle] الذكاء: مفعّل · استراتيجية " +
                               $"{CombatDirector.ArabicStrategy(strategy)}");
                 }
+
+                // ── المستشار (المرحلة 7) ──
+                // يُفعَّل دائمًا مع القتال: مستشار قواعدي بلا تكلفة وبلا
+                // شبكة. **لا يُحرّك شيئًا** — التسجيل فقط أن الاستشارة
+                // متاحة (ADR-041).
+                if (_enableAdvisor)
+                {
+                    Combat.SetScenarioName(Scenario?.DisplayName);
+                    Combat.EnableAdvisor();
+
+                    Debug.Log($"[Battle] المستشار: مفعّل · " +
+                              $"المصدر {Combat.Advisor?.Client.DisplayName}");
+                }
             }
 
             _loadSeconds = Time.realtimeSinceStartup - started;
@@ -270,6 +287,9 @@ namespace MaN.Gameplay.Battle
 
                 if (Combat.IsAiEnabled)
                     _status += " · ذكاء مفعّل";
+
+                if (Combat.Advisor != null)
+                    _status += " · مستشار مفعّل";
             }
 
             Debug.Log($"[Battle] {_status} · NavMesh {_navBuildMs:F0}ms");

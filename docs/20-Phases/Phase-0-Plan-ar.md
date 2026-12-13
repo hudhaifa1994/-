@@ -183,22 +183,55 @@ Behavior Trees + Utility AI للوحدات، قائد عام ينفذ الاست
 
 ---
 
-## المرحلة 7: مستشار LLM (Prompt + Schema + تكامل + واجهة)
+## المرحلة 7: المستشار (Offline أولًا — قابلة للتطوير إلى Online)
+
+> **تعديل نطاق بقرار المستخدم (2026-12-13):** «ابدأ المرحلة 7 Offline
+> قابلة للتطوير». النطاق المُنجَز: المستشار المحلي + العقد الكامل
+> (`IAdvisorClient`) + التحقق. **مؤجَّل:** `LlmAdvisor` الشبكي (يحتاج
+> مفتاحًا وتكلفة، لم تُمنح موافقة إنفاق) و`AdvisorView` (المرحلة 8).
+
+> **تعديل جوهري على الخطة الأصلية (ADR-041):** النص الأصلي كان «عرض
+> توصيات … **وتنفيذها**». هذا يخالف GDD §6.5: **المستشار لا ينفّذ أبدًا**.
+> التنفيذ يكون بأمر صريح من اللاعب بعد المراجعة، في المرحلة 8. المرحلة 7
+> تُنتج **بيانات للعرض** فقط.
 
 ### الهدف
-مستشار عسكري يعمل Online (LLM) وOffline (قواعد)، مع تحقق Schema وعرض توصيات على الخريطة وتنفيذها.
+مستشار عسكري محلي بقواعد صريحة، يعمل بلا إنترنت ولا مفتاح، ويُنتج ردًا
+مطابقًا لمخطط `llm-response.schema.json` — بحيث يُستبدل بمصدر LLM لاحقًا
+كصنف جديد دون تغيير أي شيء فوقه.
 
-### المخرجات
-- `PromptBuilder` + `LlmAdvisor` + `OpenAiCompatibleClient` + `ResponseParser` + `SchemaValidator`.
-- `LocalAdvisor` (Influence Maps + Gap Detector).
-- `AdvisorView` + overlay أسهم/مناطق + زر تنفيذ.
-- اختبارات contract + Mock LLM.
+### المخرجات — ✅ منجزة
+- **11 ملفًا** في `Assets/Code/Simulation/Advisor/` (3,461 سطرًا):
+  - `IAdvisorClient` + `StubAdvisorClient` + `LocalAdvisorClient` (العقد).
+  - `AdvisorJsonReader` (محلّل JSON بلا Newtonsoft — ADR-037) +
+    `AdvisorJsonWriter`.
+  - `AdvisorResponseParser` + `AdvisorResponseValidator` (حدّ الأمان).
+  - `LocalAdvisor` (5 كواشف: جناح/معنويات/إمداد/عزلة/فجوة).
+  - `AdvisorService` (التنسيق) + `AdvisorSnapshotBuilder` (ADR-039) +
+    `AdvisorGeo` (تحويل ENU ↔ geodetic).
+- **111 حالة اختبار** جديدة (864 إجمالًا).
+- ربط: `CombatDirector.EnableAdvisor/RequestAdvice` + `_enableAdvisor`.
+- 5 ADRs (037–041) + 6 سكربتات تحقق رقمي.
 
-### معايير القبول
-- [ ] رد LLM صالح يُعرض ويُنفَّذ.
-- [ ] رد غير صالح يُرفض بأمان (لا crash).
-- [ ] Offline ينتج نفس البنية.
-- [ ] لا إرسال بيانات عند التعطيل.
+### معايير القبول — ✅ جميعها منجزة (2026-12-13)
+- [x] **استشارة صالحة تُنتج وتُعرض كبيانات** — ✅ `FullPath_LocalAdvisor_ProducesValidAdvice`.
+  *(النص الأصلي «ويُنفَّذ» استُبدل بـ«يُعرض» وفق ADR-041.)*
+- [x] **رد غير صالح يُرفض بأمان (لا crash)** — ✅ `Consult_InventedAction_IsRejected`،
+  `Consult_GhostUnit_IsRejectedWhenIdsKnown`، `Consult_ClientThrows_IsContained`،
+  `Consult_MalformedResponse_FailsCleanly` + 12 حالة فاسدة في `verify_phase7.py`.
+- [x] **Offline ينتج نفس البنية** — ✅ رد المحلي يُكتب نصًا ويُقرأ ويُتحقق
+  بنفس مسار LLM: `RoundTrip_ThroughJsonText_SurvivesValidation` + 500 دورة
+  في `phase7_roundtrip.py`.
+- [x] **لا إرسال بيانات عند التعطيل** — ✅ لا شبكة إطلاقًا في الكود (تحقق
+  ساكن: صفر `UnityEngine`/`WebRequest`/`HttpClient`). المسار Online غير
+  موجود بعد، فشرط «عدم الإرسال» محقَّق بنيويًا لا بعلامة.
+- [x] **قابلة للتطوير — إثبات لا ادّعاء** — ✅ `SwappableSource_StubActsAsOnlineClient`
+  (مصدر «شبكي» وهمي يمرّ بنفس المسار) + `SwappableSource_OnlineStillValidated`
+  (لا ثقة عمياء بالمصدر).
+
+> **قيود معلنة:** لا مترجم C# في بيئة التنفيذ ⇒ الاختبارات لم تُشغَّل؛
+> التحقق جرى بترجمة بايثون حرفية (903 تحقق، صفر فشل) + `jsonschema`
+> الحقيقي + تدقيق ساكن. انظر `Phase-7-Report-ar.md` §4.
 
 ---
 

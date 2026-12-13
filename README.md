@@ -1,7 +1,7 @@
 # 🎖️ معركة النار — Ma'rakat Al-Nār
 
 **لعبة محاكاة معارك عسكرية تكتيكية ثلاثية الأبعاد** | 3D Tactical Military Battle Simulator
-**الإصدار:** 0.7.0-phase6 (الذكاء الاصطناعي) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
+**الإصدار:** 0.8.0-phase7 (المستشار المحلي) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
 
 ---
 
@@ -34,6 +34,9 @@
 | [`docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md`](docs/20-Phases/Phase-5-Unity-Run-Guide-ar.md) | **دليل التشغيل على Unity خطوة بخطوة** — من الاستنساخ إلى معركة تعمل: أوامر القوائم، التحقق، 14 عطلًا وحلولها، قائمة تحقق نهائية |
 | [`docs/20-Phases/Phase-6-Setup-Guide-ar.md`](docs/20-Phases/Phase-6-Setup-Guide-ar.md) | **إعداد المرحلة 6** — البنية التسعة ملفات، تشغيل اختبارات الذكاء، التحقق البصري، 10 أعراض وحلولها |
 | [`docs/20-Phases/Phase-6-Report-ar.md`](docs/20-Phases/Phase-6-Report-ar.md) | **تقرير المرحلة 6** — 5 أعطال مكتشفة (بلاك بورد مشترك، التفاف معكوس، تقدّم نحو الأصل، ثابت مُهمَل، اختبار يقيس الخطأ)، معايير القبول، حدود التحقق |
+| [`docs/20-Phases/Phase-7-Setup-Guide-ar.md`](docs/20-Phases/Phase-7-Setup-Guide-ar.md) | **إعداد المرحلة 7** — بنية المستشار، الكواشف الخمسة، تشغيل الاختبارات و 6 سكربتات تحقق، الاستخدام في المشهد، 7 أعراض وحلولها، كيف يُضاف Online لاحقًا |
+| [`docs/20-Phases/Phase-7-Report-ar.md`](docs/20-Phases/Phase-7-Report-ar.md) | **تقرير المرحلة 7** — 3 عيوب حقيقية اكتشفها التحقق (JSON متسامح، خرق العقود، ترتيب ثغرات)، إثبات «قابلة للتطوير»، 903 تحقق رقمي |
+| [`tools/verify/`](tools/verify/) | سكربتات التحقق العددي — ترجمة بايثون لمنطق المرحلة 7 + مطابقة `jsonschema` الحقيقي |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -128,14 +131,15 @@
         │   │               Camera rigs, Battle scene + CombatDirector (المرحلة 4–5)
         │   ├── Simulation/ Core, Vision, Combat, Logistics, Command,
         │   │               Battle — محرك القتال بلا UnityEngine (المرحلة 5)
+        │   │               Advisor/ — المستشار: JSON، تحقق، كواشف (المرحلة 7)
         │   └── Editor/     Domain + Map + Setup tools (menus MaN → …)
         ├── UI/Setup/       SetupWizard.uxml + .uss
         ├── Ai/             الذكاء (BT + Utility + قائد + قرارات) — 2,648 سطر
-        ├── Tests/          EditMode 753 + PlayMode 5
+        ├── Tests/          EditMode 864 + PlayMode 5
         └── StreamingAssets/Dem/
 ```
 
-> توثيق المستودع يشمل المراحل 0–5. بيانات اللعبة (أصول الأسلحة/القوالب/الخرائط/السيناريوهات)
+> توثيق المستودع يشمل المراحل 0–7. بيانات اللعبة (أصول الأسلحة/القوالب/الخرائط/السيناريوهات)
 > لا تُخزَّن في Git — تُولَّد داخل المحرر عبر قوائم `MaN → Phase N`.
 >
 > **`MaN.Simulation` تجميعة معزولة:** تشير إلى `MaN.Foundation` و`MaN.Domain` فقط،

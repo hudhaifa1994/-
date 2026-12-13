@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using MaN.Domain.Definitions;
 using MaN.Domain.Model;
 using MaN.Gameplay.Formations;
+using MaN.Simulation.Advisor;
 using MaN.Simulation.Ai;
 using MaN.Simulation.Battle;
 using MaN.Simulation.Combat;
@@ -392,6 +393,96 @@ namespace MaN.Gameplay.Battle
 
         /// <summary>يعطّل الذكاء (تعود المعركة لسلوك المرحلة 5).</summary>
         public void DisableAi() => _ai = null;
+
+        // ═══════════════════════ المستشار (المرحلة 7) ═══════════════════════
+
+        private AdvisorService _advisor;
+
+        /// <summary>اسم السيناريو المعروض (يُملأ من المشهد عند التهيئة).</summary>
+        private string _scenarioName;
+
+        /// <summary>خدمة المستشار (تُنشأ عند أول استشارة).</summary>
+        public AdvisorService Advisor => _advisor;
+
+        /// <summary>
+        /// يفعّل المستشار المحلي.
+        ///
+        /// **ماذا لا تفعل هذه الدالة؟** لا تُحرّك وحدة ولا تُصدر أمرًا.
+        /// تفعيل المستشار يعني فقط «صار بإمكان اللاعب طلب استشارة».
+        /// التوصيات تصل عبر <see cref="LastConsultation"/>، واللاعب هو من
+        /// يقرّر (ADR-041).
+        /// </summary>
+        public void EnableAdvisor(IAdvisorClient client = null)
+        {
+            // إن لم يُمرَّر مصدر، نستخدم المحلي. نُمرّر سجل القرارات إن
+            // كان الذكاء مفعّلًا (فيسجّل المستشار استشاراته فيه مع بقية
+            // قرارات المعركة) — دون إنشاء AiDirector من أجله: سجل واحد
+            // مشترك أفضل من سجلين لا يقرأ أحدهما الآخر.
+            if (client == null)
+                client = new LocalAdvisorClient(new LocalAdvisor(_ai?.Log));
+
+            _advisor = new AdvisorService(client);
+
+            Debug.Log($"[Advisor] مفعّل — المصدر: {_advisor.Client.DisplayName}");
+        }
+
+        /// <summary>
+        /// يُسجّل اسم السيناريو المعروض (يستخدمه المستشار في ملخصه).
+        /// يُستدعى من <c>BattleSceneController</c> عند التهيئة.
+        /// </summary>
+        public void SetScenarioName(string displayName) => _scenarioName = displayName;
+
+        /// <summary>آخر استشارة (null إن لم تُطلب بعد).</summary>
+        public AdvisorConsultation LastConsultation { get; private set; }
+
+        /// <summary>
+        /// يطلب استشارة من المستشار عن وضع **جيش اللاعب**.
+        ///
+        /// **ما يُرسَل:** وحدات اللاعب + الأعداء **المرصودون فقط** بخط رؤية
+        /// (ADR-039). لا تُرسَل حالة العدو الحقيقية.
+        ///
+        /// **ما يعود:** بيانات للعرض. **لا تُطبَّق تلقائيًا** — الاختيار
+        /// والتأكيد على اللاعب، وهذا جوهر GDD §6.5.
+        /// </summary>
+        /// <param name="side">جانب اللاعب (Friendly افتراضيًا).</param>
+        public AdvisorConsultation RequestAdvice(Affiliation side = Affiliation.Friendly)
+        {
+            // المستشار متاح حتى بلا تفعيل صريح — ليست هناك تكلفة في إنشاء
+            // مستشار قواعدي، ولا سبب لإلزام المشهد باستدعاء EnableAdvisor.
+            _advisor ??= new AdvisorService(new LocalAdvisorClient(new LocalAdvisor(_ai?.Log)));
+
+            // نُهيّئ المُهايئات على شكل قائمة واجهة — نفس مصدر الذكاء،
+            // فلا يرى المستشار ما لا يراه القائد الآلي.
+            var units = new List<IAiUnitView>(_battle.Units.Count);
+
+            for (int i = 0; i < _battle.Units.Count; i++)
+                units.Add(new BattleUnitAdapter(_battle.Units[i]));
+
+            // ملاحظة: المحاكاة لا تحمل مرجعًا إلى تعريف السيناريو؛
+            // فتُستخدم تسمية ثابتة + استراتيجية العدو لوصف الموقف. عند
+            // إضافة مرجع السيناريو إلى BattleSimulation (المرحلة 8+)
+            // يُمرَّر هنا مباشرة — نقطة تغيير واحدة.
+            AdvisorRequest request = AdvisorSnapshotBuilder.Build(
+                units, side,
+                "battle",
+                string.IsNullOrEmpty(_scenarioName) ? "معركة" : _scenarioName,
+                _battle.SimTimeSeconds);
+
+            AdvisorConsultation result = _advisor.Consult(
+                request, AdvisorSnapshotBuilder.UnitIdsOf(units, side));
+
+            LastConsultation = result;
+
+            if (!result.IsValid)
+            {
+                Debug.LogWarning($"[Advisor] استشارة مرفوضة: {result.FailureReason}");
+                return result;
+            }
+
+            Debug.Log($"[Advisor] {result.Response.Summary}");
+
+            return result;
+        }
 
         /// <summary>الاسم العربي للاستراتيجية (للعرض).</summary>
         public static string ArabicStrategy(StrategyType strategy) => strategy switch
