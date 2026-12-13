@@ -8,7 +8,8 @@
     "Unity.AI.Navigation",
     "Unity.AI.Navigation.Editor",
     "Unity.Newtonsoft.Json",
-    "MaN.Gameplay"
+    "MaN.Gameplay",
+    "MaN.Setup"
   ],
   "includePlatforms": [
     "Editor"

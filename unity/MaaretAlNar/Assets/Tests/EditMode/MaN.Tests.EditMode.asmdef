@@ -8,7 +8,8 @@
     "Unity.AI.Navigation",
     "Unity.Newtonsoft.Json",
     "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
+    "UnityEditor.TestRunner",
+    "MaN.Setup"
   ],
   "includePlatforms": [
     "Editor"

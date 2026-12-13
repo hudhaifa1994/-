@@ -1,0 +1,19 @@
+{
+  "name": "MaN.Setup",
+  "rootNamespace": "MaN.Setup",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Map",
+    "MaN.Domain",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
