@@ -47,6 +47,14 @@ namespace MaN.Domain.Definitions
         [Header("الأهداف الميدانية")]
         [SerializeField] private List<ScenarioObjective> _objectives = new List<ScenarioObjective>();
 
+        [Header("الانتشار (محلي بالمتر)")]
+        [SerializeField] private ScenarioDeployment _friendlyDeployment;
+        [SerializeField] private ScenarioDeployment _hostileDeployment;
+
+        [SerializeField, Tooltip("أبعاد الساحة المستخدمة عند الإعداد (متر) — تكفي للتحقق من صحة الانتشار.")]
+        private float _fieldWidthMeters = 8000f;
+        [SerializeField] private float _fieldDepthMeters = 8000f;
+
         [Header("بيانات تاريخية (اختياري)")]
         [SerializeField] private string _historicalDateIso = "";
         [SerializeField] private string[] _sources = new string[0];
@@ -67,6 +75,10 @@ namespace MaN.Domain.Definitions
         public ArmyComposition HostileArmy => _hostileArmy;
         public IReadOnlyList<VictoryCondition> VictoryConditions => _victoryConditions;
         public IReadOnlyList<ScenarioObjective> Objectives => _objectives;
+        public ScenarioDeployment FriendlyDeployment => _friendlyDeployment;
+        public ScenarioDeployment HostileDeployment => _hostileDeployment;
+        public float FieldWidthMeters => _fieldWidthMeters;
+        public float FieldDepthMeters => _fieldDepthMeters;
         public string HistoricalDateIso => _historicalDateIso;
         public string[] Sources => _sources;
 
@@ -103,6 +115,10 @@ namespace MaN.Domain.Definitions
             scenario._hostileArmy = dto.Hostile ?? new ArmyComposition();
             scenario._victoryConditions = dto.VictoryConditions ?? new List<VictoryCondition>();
             scenario._objectives = dto.Objectives ?? new List<ScenarioObjective>();
+            scenario._friendlyDeployment = dto.FriendlyDeployment;
+            scenario._hostileDeployment = dto.HostileDeployment;
+            scenario._fieldWidthMeters = dto.FieldWidthMeters > 0f ? dto.FieldWidthMeters : 8000f;
+            scenario._fieldDepthMeters = dto.FieldDepthMeters > 0f ? dto.FieldDepthMeters : 8000f;
             scenario._historicalDateIso = dto.HistoricalDateIso ?? "";
             scenario._sources = dto.Sources ?? new string[0];
             return scenario;
@@ -127,6 +143,10 @@ namespace MaN.Domain.Definitions
                 Hostile = _hostileArmy,
                 VictoryConditions = _victoryConditions,
                 Objectives = _objectives,
+                FriendlyDeployment = _friendlyDeployment,
+                HostileDeployment = _hostileDeployment,
+                FieldWidthMeters = _fieldWidthMeters,
+                FieldDepthMeters = _fieldDepthMeters,
                 HistoricalDateIso = _historicalDateIso,
                 Sources = _sources
             };
@@ -155,7 +175,11 @@ namespace MaN.Domain.Definitions
             List<VictoryCondition> victoryConditions,
             string historicalDateIso = "",
             string[] sources = null,
-            List<ScenarioObjective> objectives = null)
+            List<ScenarioObjective> objectives = null,
+            ScenarioDeployment friendlyDeployment = null,
+            ScenarioDeployment hostileDeployment = null,
+            float fieldWidthMeters = 0f,
+            float fieldDepthMeters = 0f)
         {
             _id = id;
             _displayName = displayName;
@@ -172,6 +196,12 @@ namespace MaN.Domain.Definitions
             _hostileArmy = hostile ?? new ArmyComposition();
             _victoryConditions = victoryConditions ?? new List<VictoryCondition>();
             _objectives = objectives ?? new List<ScenarioObjective>();
+            _friendlyDeployment = friendlyDeployment;
+            _hostileDeployment = hostileDeployment;
+
+            if (fieldWidthMeters > 0f) _fieldWidthMeters = fieldWidthMeters;
+            if (fieldDepthMeters > 0f) _fieldDepthMeters = fieldDepthMeters;
+
             _historicalDateIso = historicalDateIso ?? "";
             _sources = sources ?? new string[0];
         }
@@ -254,6 +284,19 @@ namespace MaN.Domain.Definitions
                 warning ??= "لا توجد شروط نصر — سيفوز الجيش الذي لم يُدمَّر.";
             }
 
+            // الانتشار (اختياري): إن حُدِّد يجب أن يكون صالحًا
+            if (_friendlyDeployment != null && !_friendlyDeployment.IsValid(out string depError))
+            {
+                error = $"انتشار الزرقاء: {depError}";
+                return false;
+            }
+
+            if (_hostileDeployment != null && !_hostileDeployment.IsValid(out string depError2))
+            {
+                error = $"انتشار الحمراء: {depError2}";
+                return false;
+            }
+
             // الأهداف الميدانية: مركز خارج حدود الساحة تحذير (لا يمنع — قد تكون أهدافًا على الحافة).
             if (_objectives != null)
             {
@@ -300,6 +343,10 @@ namespace MaN.Domain.Definitions
         public ArmyComposition Hostile = new ArmyComposition();
         public List<VictoryCondition> VictoryConditions = new List<VictoryCondition>();
         public List<ScenarioObjective> Objectives = new List<ScenarioObjective>();
+        public ScenarioDeployment FriendlyDeployment;
+        public ScenarioDeployment HostileDeployment;
+        public float FieldWidthMeters = 8000f;
+        public float FieldDepthMeters = 8000f;
         public string HistoricalDateIso = "";
         public string[] Sources = new string[0];
     }

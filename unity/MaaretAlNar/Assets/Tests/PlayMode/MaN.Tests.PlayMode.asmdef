@@ -6,7 +6,11 @@
     "MaN.Map",
     "Unity.AI.Navigation",
     "Unity.Newtonsoft.Json",
-    "UnityEngine.TestRunner"
+    "UnityEngine.TestRunner",
+    "MaN.Domain",
+    "MaN.Setup",
+    "MaN.Gameplay",
+    "Unity.InputSystem"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

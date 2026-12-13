@@ -1,12 +1,12 @@
 # 🎖️ معركة النار — Ma'rakat Al-Nār
 
 **لعبة محاكاة معارك عسكرية تكتيكية ثلاثية الأبعاد** | 3D Tactical Military Battle Simulator
-**الإصدار:** 0.4.0-phase3 (شاشة إعداد المعركة) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
+**الإصدار:** 0.5.0-phase4 (الحركة والملاحة والكاميرات) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
 
 ---
 
-> **حالة المشروع:** **المراحل 0–3 مكتملة** — وثائق معمارية كاملة (GDD + بنية تقنية + 22 ADR) + مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain) + **طبقة دومين كاملة** (شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + **شاشة إعداد معركة كاملة بـ UI Toolkit** (7 مراحل: ساحة ← جيشان ← ميزانية ← استراتيجية ← انتشار ← بيئة ← مراجعة) + 3 ساحات يمنية + 3 سيناريوهات + **292 حالة اختبار EditMode + 2 PlayMode**.
-> **المرحلة التالية:** المرحلة 4 (الحركة والملاحة والكاميرات — RTS + Third-Person، NavMesh وقت التشغيل، التشكيلات). **بانتظار تأكيدك.**
+> **حالة المشروع:** **المراحل 0–4 مكتملة** — وثائق معمارية كاملة (GDD + بنية تقنية + **26 ADR**) + مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain) + **طبقة دومين كاملة** (شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + **شاشة إعداد معركة كاملة بـ UI Toolkit** + **محرك حركة حتمي** (تكامل حركي، 5 تشكيلات، NavMesh وقت التشغيل، نشر من السيناريو، كاميرا RTS + ميدانية بتبديل <100ms) + 3 ساحات يمنية + 3 سيناريوهات + **438 حالة اختبار EditMode + 5 PlayMode**.
+> **المرحلة التالية:** المرحلة 5 (محرك القتال — بالستيات، LoS/تغطية، إصابات، معنويات، إمداد، ضباب حرب). **بانتظار تأكيدك.**
 
 ---
 
@@ -20,13 +20,15 @@
 | [`docs/90-Reference/Licensing-and-Compliance-ar.md`](docs/90-Reference/Licensing-and-Compliance-ar.md) | **وثيقة الترخيص والامتثال** — قيود Cesium ion وGoogle 3D Tiles والأصول، مع مسارات بديلة |
 | [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 15 سيناريو (12 تاريخيًا + 3 ساحات يمنية حديثة) بإحداثياتها وخططها وتصنيفها |
 | [`docs/90-Reference/AAR-Template-ar.md`](docs/90-Reference/AAR-Template-ar.md) | قالب مراجعة ما بعد المعركة (After Action Review) |
-| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…022)** — قراراتك الثلاثة + قرارات المراحل 1 و2 و3 |
+| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…026)** — قراراتك الثلاثة + قرارات المراحل 1–4 |
 | [`docs/20-Phases/Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) | **دليل إعداد المرحلة 1** — فتح المشروع، توليد الساحات، DEM، URP، اختبار القبول |
 | [`docs/20-Phases/Phase-1-Report-ar.md`](docs/20-Phases/Phase-1-Report-ar.md) | تقرير إنجاز المرحلة 1 — الملفات، القرارات، معايير القبول |
 | [`docs/20-Phases/Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) | **دليل إعداد المرحلة 2** — طبقة الدومين، توليد الأسلحة والقوالب والسيناريوهات، 142 اختبارًا، معايير القبول |
 | [`docs/20-Phases/Phase-2-Report-ar.md`](docs/20-Phases/Phase-2-Report-ar.md) | تقرير إنجاز المرحلة 2 — العيوب المكتشفة والمصلحة، حدود المرحلة، التحقق |
 | [`docs/20-Phases/Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) | **دليل إعداد المرحلة 3** — بناء مشهد الإعداد، الخطوات السبع، 117 اختبارًا جديدًا، معايير القبول، الأخطاء وحلولها |
 | [`docs/20-Phases/Phase-3-Report-ar.md`](docs/20-Phases/Phase-3-Report-ar.md) | تقرير إنجاز المرحلة 3 — المعمارية، قرارات التصميم، 10 عيوب مكتشفة ومصلحة، حدود التحقق، اقتراحات |
+| [`docs/20-Phases/Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md) | **دليل إعداد المرحلة 4** — بناء مشهد المعركة، أدوات التحكم، التشكيلات، معايير القبول الأربعة، أرقام التوازن |
+| [`docs/20-Phases/Phase-4-Report-ar.md`](docs/20-Phases/Phase-4-Report-ar.md) | تقرير إنجاز المرحلة 4 — قرارات الحركة/الملاحة، 10 عيوب مكتشفة ومصلحة، حدود التحقق |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -40,19 +42,23 @@
 5. **بعد فتح المشروع:** من قائمة Unity نفّذ:
    - `MaN → Phase 1 → Create Yemen Map Assets`
    - `MaN → Phase 1 → Generate Procedural DEMs (dev only)` (أو استورد SRTM/Copernicus)
-   - `MaN → Phase 1 → Build Battle Scene`
+   - `MaN → Phase 1 → Build Map Preview Scene`  ← (كانت «Build Battle Scene»؛ أُعيدت تسميتها في المرحلة 4)
    - اضغط **Play**.
 6. **المرحلة 2** — نفّذ بالترتيب (بعد اختفاء أخطاء الترجمة):
    - `MaN → Phase 2 → Create Weapon Database`
    - `MaN → Phase 2 → Create Unit Templates`
    - `MaN → Phase 2 → Create Domain Assets`
    - `MaN → Phase 2 → Build Yemen Scenarios`
-   - ثم `Window → General → Test Runner → EditMode → Run All` (142 حالة).
+   - ثم `Window → General → Test Runner → EditMode → Run All`.
 7. **المرحلة 3** — بعد نجاح اختبارات المرحلة 2:
    - `MaN → Phase 3 → Build Setup Scene`
    - اضغط **Play** → تظهر شاشة الإعداد (اختر ساحة، ولّد الجيشين، بدّل الاستراتيجية والطقس، ثم «بدء المعركة»).
    - بديل بلا Play: `MaN → Phase 3 → Setup Validator` (يعمل Headless ويطبع تقريرًا).
-8. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md).
+8. **المرحلة 4** — بعد المرحلة 3:
+   - `MaN → Phase 4 → Build Battle Scene`
+   - من شاشة الإعداد: اختر ساحة → ولّد الجيشين → **⚔ بدء المعركة**.
+   - في المعركة: **Tab** لتبديل الكاميرا، **M** لأمر حركة، **1-4** لتسريع الزمن.
+9. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) ← [`Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md).
 
 ---
 
@@ -64,7 +70,7 @@
 | 1 | إعداد المشروع + الخريطة الحقيقية | ✅ مشروع Unity 6.7، GeoMath، DEM، Terrain، 3 ساحات يمنية، أدوات، 33 اختبارًا |
 | 2 | نموذج البيانات الهرمي + الأسلحة | ✅ طبقة دومين نقية، شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية/توازن، مُولِّد حتمي، رمز NATO، 3 سيناريوهات، 142 اختبارًا |
 | 3 | شاشة الإعداد | ✅ Setup Wizard بـ UI Toolkit (6 خطوات + مراجعة)، ميزانية النقاط، الاستراتيجيات الثماني مع عقائدها، الطقس/الوقت مع 5 تأثيرات محسوبة، مناطق الانتشار وخطوط التقدم والأهداف، 117 اختبارًا |
-| 4 | الحركة والملاحة والكاميرات | RTS Camera، Third-Person، NavMesh Surface وقت التشغيل، تشكيلات الحركة |
+| 4 | الحركة والملاحة والكاميرات | ✅ تكامل حركي حتمي (20Hz)، 5 تشكيلات، NavMesh وقت التشغيل، نشر من السيناريو، RTS + Third-Person بتبديل <100ms، 146 اختبارًا |
 | 5 | محرك القتال | بالستيات ECS، LoS/Cover، إصابات، معنويات، إمداد، ضباب الحرب |
 | 6 | الذكاء الاصطناعي | Behavior Trees + Utility AI للوحدات، قائد عام يتكيف |
 | 7 | مستشار LLM | Prompt/Schema، عميل API قابل للتبديل، وضع Offline، واجهة التوصيات |
@@ -110,7 +116,8 @@
         │   ├── Map/        MapAnchor, MapOrigin, DEM, Terrain, Runtime bootstrap
         │   ├── Domain/     Army tree, templates, weapons, budget, generator
         │   ├── Setup/      SetupState, services, UI Toolkit wizard (المرحلة 3)
-        │   ├── Gameplay/   Debug HUD + orbit camera
+        │   ├── Gameplay/   Movement, Formations, Deployment, Navigation,
+        │   │               Camera rigs, Battle scene (المرحلة 4)
         │   └── Editor/     Domain + Map + Setup tools (menus MaN → …)
         ├── UI/Setup/       SetupWizard.uxml + .uss
         ├── Tests/          EditMode 292 + PlayMode 2
@@ -143,6 +150,6 @@
 
 <div dir="rtl">
 
-**التالي:** افتح المشروع، نفّذ أدوات المراحل 1–3، شغّل الاختبارات (292 حالة EditMode)، ثم اكتب **«ابدأ المرحلة 4»**.
+**التالي:** افتح المشروع، نفّذ أدوات المراحل 1–4، شغّل الاختبارات (438 EditMode + 5 PlayMode)، ثم اكتب **«ابدأ المرحلة 5»**.
 
 </div>

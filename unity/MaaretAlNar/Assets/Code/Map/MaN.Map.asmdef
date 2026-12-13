@@ -3,7 +3,6 @@
   "rootNamespace": "MaN.Map",
   "references": [
     "MaN.Foundation",
-    "Unity Mathematics",
     "Unity.Collections",
     "Unity.Burst",
     "Unity.AI.Navigation",

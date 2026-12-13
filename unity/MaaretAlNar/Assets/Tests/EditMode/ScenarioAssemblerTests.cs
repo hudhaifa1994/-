@@ -289,6 +289,50 @@ namespace MaN.Tests.EditMode
         }
 
         [Test]
+        public void Assemble_CarriesDeploymentPlans()
+        {
+            var state = DefaultState();
+            state.SetStrategies(StrategyType.Envelopment, StrategyType.DefenseInDepth);
+
+            var result = Assembler.Assemble(state, _anchor, _ => _template);
+
+            Assert.IsTrue(result.Succeeded, result.Error);
+            Assert.That(result.Scenario.FriendlyDeployment, Is.Not.Null,
+                "مشهد المعركة يحتاج خطة انتشار الزرقاء.");
+            Assert.That(result.Scenario.HostileDeployment, Is.Not.Null);
+            Assert.That(result.Scenario.FriendlyDeployment.Side, Is.EqualTo(Affiliation.Friendly));
+            Assert.That(result.Scenario.HostileDeployment.ReserveRatio,
+                Is.EqualTo(state.RedDeployment.ReserveRatio).Within(0.0001f));
+        }
+
+        [Test]
+        public void Assemble_BlueFacesNorth_RedFacesSouth()
+        {
+            var state = DefaultState();
+            state.SetStrategies(StrategyType.FullAssault, StrategyType.DefenseInDepth);
+
+            var result = Assembler.Assemble(state, _anchor, _ => _template);
+
+            Assert.IsTrue(result.Succeeded, result.Error);
+
+            Assert.That(NormalizedHeading(result.Scenario.FriendlyDeployment.FacingHeadingDegrees),
+                Is.EqualTo(0f).Within(1f),
+                "الزرقاء تتجمّع جنوبًا وتواجه شمالًا.");
+
+            Assert.That(Mathf.Abs(NormalizedHeading(
+                    result.Scenario.HostileDeployment.FacingHeadingDegrees)),
+                Is.EqualTo(180f).Within(1f),
+                "الحمراء تتجمّع شمالًا وتواجه جنوبًا — حتى في الدفاع المتعمق.");
+        }
+
+        private static float NormalizedHeading(float degrees)
+        {
+            degrees %= 360f;
+            if (degrees > 180f) degrees -= 360f;
+            return degrees;
+        }
+
+        [Test]
         public void Assemble_AnchorIsLinked()
         {
             var result = Assembler.Assemble(DefaultState(), _anchor, _ => _template);

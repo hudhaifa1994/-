@@ -120,7 +120,11 @@ namespace MaN.Setup.Services
                 victoryConditions: ToVictoryConditions(state.VictoryRules),
                 historicalDateIso: "",
                 sources: new[] { "Generated in the Phase 3 setup wizard (estimates only)." },
-                objectives: ToScenarioObjectives(state.Objectives));
+                objectives: ToScenarioObjectives(state.Objectives),
+                friendlyDeployment: ToScenarioDeployment(state.BlueDeployment),
+                hostileDeployment: ToScenarioDeployment(state.RedDeployment),
+                fieldWidthMeters: state.FieldWidthMeters,
+                fieldDepthMeters: state.FieldDepthMeters);
 
             return scenario;
         }
@@ -163,6 +167,55 @@ namespace MaN.Setup.Services
 
             if (supportIds != null) composition.UnitTemplateIds.AddRange(supportIds);
             return composition;
+        }
+
+        /// <summary>يحوّل خطة انتشار الإعداد إلى نظيرتها في الدومين (المشهد يحتاجها بلا MaN.Setup).</summary>
+        private static ScenarioDeployment ToScenarioDeployment(DeploymentPlan plan)
+        {
+            if (plan == null) return null;
+
+            var deployment = new ScenarioDeployment
+            {
+                Side = plan.Side,
+                AssemblyArea = new ScenarioFieldRect(
+                    plan.AssemblyArea.CenterEastMeters,
+                    plan.AssemblyArea.CenterNorthMeters,
+                    plan.AssemblyArea.WidthMeters,
+                    plan.AssemblyArea.DepthMeters,
+                    plan.AssemblyArea.RotationDegrees),
+                DepartureFromEast = plan.DepartureFromEast,
+                DepartureFromNorth = plan.DepartureFromNorth,
+                DepartureToEast = plan.DepartureToEast,
+                DepartureToNorth = plan.DepartureToNorth,
+                LimitOfAdvanceEast = plan.LimitOfAdvanceEast,
+                LimitOfAdvanceNorth = plan.LimitOfAdvanceNorth,
+                ReserveRatio = plan.ReserveRatio
+            };
+
+            foreach (var phaseLine in plan.PhaseLines)
+            {
+                deployment.PhaseLines.Add(new ScenarioPhaseLine
+                {
+                    Id = phaseLine.Id,
+                    NorthMeters = phaseLine.NorthMeters,
+                    Kind = phaseLine.Kind.ToString()
+                });
+            }
+
+            foreach (var corridor in plan.ApproachCorridors)
+            {
+                deployment.Corridors.Add(new ScenarioCorridor
+                {
+                    Id = corridor.Id,
+                    WidthMeters = corridor.WidthMeters,
+                    AxisDegrees = corridor.AxisDegrees,
+                    StartEast = corridor.StartEast,
+                    StartNorth = corridor.StartNorth,
+                    LengthMeters = corridor.LengthMeters
+                });
+            }
+
+            return deployment;
         }
 
         private static List<ScenarioObjective> ToScenarioObjectives(IEnumerable<BattleObjective> objectives)

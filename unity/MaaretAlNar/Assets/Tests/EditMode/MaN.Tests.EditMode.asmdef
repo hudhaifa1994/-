@@ -9,7 +9,8 @@
     "Unity.Newtonsoft.Json",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
-    "MaN.Setup"
+    "MaN.Setup",
+    "MaN.Gameplay"
   ],
   "includePlatforms": [
     "Editor"

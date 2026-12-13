@@ -8,22 +8,26 @@ using UnityEngine;
 namespace MaN.Editor.Map
 {
     /// <summary>
-    /// أداة محرر: تبني مشهد "Battle" كاملًا للمرحلة 1 بضغطة واحدة:
+    /// أداة محرر: تبني **مشهد معاينة الخريطة** للمرحلة 1 بضغطة واحدة:
     ///   - WorldRoot (فارغ)
     ///   - Georeference (MapOrigin)
     ///   - MapLoader (MapBootstrap) مربوط بـ MapRegistry
     ///   - Main Camera (OrbitDebugCamera + MapDebugHud)
     ///   - Directional Light + Skybox (URP)
     ///
-    /// المسار: MaN → Phase 1 → Build Battle Scene
+    /// المسار: MaN → Phase 1 → Build Map Preview Scene
+    ///
+    /// ⚠️ **لماذا تغيّر المسار؟** في المرحلة 4 أصبح «Battle.unity» ملكًا لمشهد المعركة
+    /// الحقيقي (وحدات + كاميرات + محاكاة). مشهد المرحلة 1 بقي معاينة خريطة فقط،
+    /// فسُمّي MapPreview.unity لتفادي أن يمحو أحد المشهدين الآخر.
     /// </summary>
     public static class BattleSceneBuilder
     {
         private const string ScenesFolder = "Assets/_Project/Scenes";
-        private const string ScenePath = ScenesFolder + "/Battle.unity";
+        private const string ScenePath = ScenesFolder + "/MapPreview.unity";
         private const string RegistryPath = "Assets/_Project/Data/Map/MapRegistry.asset";
 
-        [MenuItem("MaN/Phase 1/Build Battle Scene", priority = 3)]
+        [MenuItem("MaN/Phase 1/Build Map Preview Scene", priority = 3)]
         public static void BuildScene()
         {
             if (!AssetDatabase.IsValidFolder(ScenesFolder))
