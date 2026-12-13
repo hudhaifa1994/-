@@ -103,7 +103,7 @@ namespace MaN.Gameplay.Battle
 
             var sb = new StringBuilder(1024);
 
-            sb.AppendLine("<b>[المرحلة 4] الحركة والملاحة والكاميرات</b>");
+            sb.AppendLine("<b>[المرحلة 5] محرك القتال — رؤية · بالستيات · معنويات · إمداد</b>");
 
             if (_battle == null)
             {
@@ -122,6 +122,28 @@ namespace MaN.Gameplay.Battle
                     sb.AppendLine($"ticks: {sim?.TickCount ?? 0} · ×{sim?.TimeScale ?? 1f:F0} · {_fpsSmoothed:F0} FPS");
                     sb.AppendLine($"كاميرا: {(_cameras != null ? CameraModeController.ModeAr(_cameras.CurrentMode) : "—")}" +
                                   $" (تبديل {_cameras?.LastSwitchMilliseconds ?? 0f:F2}ms)");
+
+                    // ── لوحة القتال (المرحلة 5) ──
+                    if (_battle.Combat != null)
+                    {
+                        var summary = _battle.Combat.Summary;
+
+                        sb.AppendLine();
+                        sb.AppendLine("<b>القتال</b>");
+
+                        sb.AppendLine($"قوة: <color=#6FA8FF>{summary.FriendlyStrength}</color> / " +
+                                      $"<color=#FF7B7B>{summary.HostileStrength}</color>" +
+                                      $" · خسائر {summary.FriendlyCasualties}/{summary.HostileCasualties}");
+
+                        sb.AppendLine($"معنويات: <color=#6FA8FF>{summary.FriendlyMorale:F0}</color> / " +
+                                      $"<color=#FF7B7B>{summary.HostileMorale:F0}</color>");
+
+                        sb.AppendLine($"وحدات منسحبة: {_battle.Combat.Battle.FriendlyRouted} / " +
+                                      $"{_battle.Combat.Battle.HostileRouted}");
+
+                        if (_battle.Combat.IsFinished)
+                            sb.AppendLine($"<color=#FFC864><b>{_battle.Combat.StatusLine}</b></color>");
+                    }
                 }
             }
 

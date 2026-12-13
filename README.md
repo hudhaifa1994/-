@@ -1,16 +1,16 @@
 # 🎖️ معركة النار — Ma'rakat Al-Nār
 
 **لعبة محاكاة معارك عسكرية تكتيكية ثلاثية الأبعاد** | 3D Tactical Military Battle Simulator
-**الإصدار:** 0.5.0-phase4 (الحركة والملاحة والكاميرات) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
+**الإصدار:** 0.6.0-phase5 (محرك القتال) · **المحرك:** Unity 6.7 LTS (6000.7.x) · **المحرك البديل المدعوم:** Unity 6.3 LTS (6000.3.x)
 
 ---
 
-> **حالة المشروع:** **المراحل 0–4 مكتملة** — وثائق معمارية كاملة (GDD + بنية تقنية + **26 ADR**) + مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain) + **طبقة دومين كاملة** (شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + **شاشة إعداد معركة كاملة بـ UI Toolkit** + **محرك حركة حتمي** (تكامل حركي، 5 تشكيلات، NavMesh وقت التشغيل، نشر من السيناريو، كاميرا RTS + ميدانية بتبديل <100ms) + 3 ساحات يمنية + 3 سيناريوهات + **438 حالة اختبار EditMode + 5 PlayMode**.
-> **المرحلة التالية:** المرحلة 5 (محرك القتال — بالستيات، LoS/تغطية، إصابات، معنويات، إمداد، ضباب حرب). **بانتظار تأكيدك.**
+> **حالة المشروع:** **المراحل 0–5 مكتملة** — وثائق معمارية كاملة (GDD + بنية تقنية + **32 ADR**) + مشروع Unity 6.7 LTS + نظام خريطة كامل (GeoMath, MapAnchor, DEM, Terrain) + **طبقة دومين كاملة** (شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية وتوازن، مُولِّد حتمي، رمز NATO) + **شاشة إعداد معركة كاملة بـ UI Toolkit** + **محرك حركة حتمي** (تكامل حركي، 5 تشكيلات، NavMesh وقت التشغيل، نشر من السيناريو، كاميرا RTS + ميدانية بتبديل <100ms) + **محرك قتال كامل بلا UnityEngine** (خط نظر DDA، بالستيات واختراق، انفجارات وشظايا، خسائر متراكمة، معنويات وتماسك، إمداد بالعقد، إخلاء طبي، اتصالات C2، ضباب حرب، تجميع تشكيلات) + 3 ساحات يمنية + 3 سيناريوهات + **636 حالة اختبار EditMode + 5 PlayMode**.
+> **المرحلة التالية:** المرحلة 6 (الذكاء الاصطناعي — Behavior Trees، Utility AI، قائد معادٍ). **بانتظار تأكيدك.**
 
 ---
 
-## 📦 محتويات المشروع (المراحل 0–3)
+## 📦 محتويات المشروع (المراحل 0–5)
 
 | الملف | المحتوى |
 |---|---|
@@ -20,7 +20,7 @@
 | [`docs/90-Reference/Licensing-and-Compliance-ar.md`](docs/90-Reference/Licensing-and-Compliance-ar.md) | **وثيقة الترخيص والامتثال** — قيود Cesium ion وGoogle 3D Tiles والأصول، مع مسارات بديلة |
 | [`docs/90-Reference/Historical-Battles-Catalog-ar.md`](docs/90-Reference/Historical-Battles-Catalog-ar.md) | كتالوج 15 سيناريو (12 تاريخيًا + 3 ساحات يمنية حديثة) بإحداثياتها وخططها وتصنيفها |
 | [`docs/90-Reference/AAR-Template-ar.md`](docs/90-Reference/AAR-Template-ar.md) | قالب مراجعة ما بعد المعركة (After Action Review) |
-| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…026)** — قراراتك الثلاثة + قرارات المراحل 1–4 |
+| [`docs/90-Reference/Decision-Log-ar.md`](docs/90-Reference/Decision-Log-ar.md) | **سجل القرارات المعمارية (ADR-001…032)** — قراراتك الثلاثة + قرارات المراحل 1–5 |
 | [`docs/20-Phases/Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) | **دليل إعداد المرحلة 1** — فتح المشروع، توليد الساحات، DEM، URP، اختبار القبول |
 | [`docs/20-Phases/Phase-1-Report-ar.md`](docs/20-Phases/Phase-1-Report-ar.md) | تقرير إنجاز المرحلة 1 — الملفات، القرارات، معايير القبول |
 | [`docs/20-Phases/Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) | **دليل إعداد المرحلة 2** — طبقة الدومين، توليد الأسلحة والقوالب والسيناريوهات، 142 اختبارًا، معايير القبول |
@@ -29,6 +29,8 @@
 | [`docs/20-Phases/Phase-3-Report-ar.md`](docs/20-Phases/Phase-3-Report-ar.md) | تقرير إنجاز المرحلة 3 — المعمارية، قرارات التصميم، 10 عيوب مكتشفة ومصلحة، حدود التحقق، اقتراحات |
 | [`docs/20-Phases/Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md) | **دليل إعداد المرحلة 4** — بناء مشهد المعركة، أدوات التحكم، التشكيلات، معايير القبول الأربعة، أرقام التوازن |
 | [`docs/20-Phases/Phase-4-Report-ar.md`](docs/20-Phases/Phase-4-Report-ar.md) | تقرير إنجاز المرحلة 4 — قرارات الحركة/الملاحة، 10 عيوب مكتشفة ومصلحة، حدود التحقق |
+| [`docs/20-Phases/Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md) | **دليل إعداد المرحلة 5** — الأنظمة الستة، تشغيل القتال، 198 اختبارًا جديدًا، معايير القبول الخمسة |
+| [`docs/20-Phases/Phase-5-Report-ar.md`](docs/20-Phases/Phase-5-Report-ar.md) | تقرير إنجاز المرحلة 5 — 4 أعطال مكتشفة ومصلحة (قتل جماعي، ضربة أولى، تثبيت يقتل، أثر صوتي ميت)، حدود التحقق |
 | [`assets/schemas/`](assets/schemas/) | مخططات JSON (Draft-07) لبيانات العرض، الحفظ، تلخيص LLM، رد LLM، سجل إعادة التشغيل |
 
 ---
@@ -58,7 +60,9 @@
    - `MaN → Phase 4 → Build Battle Scene`
    - من شاشة الإعداد: اختر ساحة → ولّد الجيشين → **⚔ بدء المعركة**.
    - في المعركة: **Tab** لتبديل الكاميرا، **M** لأمر حركة، **1-4** لتسريع الزمن.
-9. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) ← [`Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md).
+   - **القتال يعمل تلقائيًا** — HUD يعرض القوة والخسائر والمعنويات. لا حاجة لأي أداة إضافية.
+   - إن أردت أرقام الأسلحة الحقيقية: نفّذ `MaN → Phase 2 → Create Weapon Database` أولًا.
+9. **الأدلة الكاملة:** [`Phase-1-Setup-Guide-ar.md`](docs/20-Phases/Phase-1-Setup-Guide-ar.md) ← [`Phase-2-Setup-Guide-ar.md`](docs/20-Phases/Phase-2-Setup-Guide-ar.md) ← [`Phase-3-Setup-Guide-ar.md`](docs/20-Phases/Phase-3-Setup-Guide-ar.md) ← [`Phase-4-Setup-Guide-ar.md`](docs/20-Phases/Phase-4-Setup-Guide-ar.md) ← [`Phase-5-Setup-Guide-ar.md`](docs/20-Phases/Phase-5-Setup-Guide-ar.md).
 
 ---
 
@@ -71,7 +75,7 @@
 | 2 | نموذج البيانات الهرمي + الأسلحة | ✅ طبقة دومين نقية، شجرة جيش 6 مستويات، 18 سلاحًا، 10 قوالب، ميزانية/توازن، مُولِّد حتمي، رمز NATO، 3 سيناريوهات، 142 اختبارًا |
 | 3 | شاشة الإعداد | ✅ Setup Wizard بـ UI Toolkit (6 خطوات + مراجعة)، ميزانية النقاط، الاستراتيجيات الثماني مع عقائدها، الطقس/الوقت مع 5 تأثيرات محسوبة، مناطق الانتشار وخطوط التقدم والأهداف، 117 اختبارًا |
 | 4 | الحركة والملاحة والكاميرات | ✅ تكامل حركي حتمي (20Hz)، 5 تشكيلات، NavMesh وقت التشغيل، نشر من السيناريو، RTS + Third-Person بتبديل <100ms، 146 اختبارًا |
-| 5 | محرك القتال | بالستيات ECS، LoS/Cover، إصابات، معنويات، إمداد، ضباب الحرب |
+| 5 | محرك القتال | ✅ `MaN.Simulation` بلا UnityEngine، LoS DDA، بالستيات واختراق، انفجارات، خسائر متراكمة، معنويات/تماسك، إمداد بالعقد، إخلاء طبي، C2، ضباب حرب، تجميع تشكيلات، 198 اختبارًا |
 | 6 | الذكاء الاصطناعي | Behavior Trees + Utility AI للوحدات، قائد عام يتكيف |
 | 7 | مستشار LLM | Prompt/Schema، عميل API قابل للتبديل، وضع Offline، واجهة التوصيات |
 | 8 | الواجهة والصوت والمؤثرات | UI Toolkit، HUD، صوت 3D، دورة ليل/نهار |
@@ -117,15 +121,21 @@
         │   ├── Domain/     Army tree, templates, weapons, budget, generator
         │   ├── Setup/      SetupState, services, UI Toolkit wizard (المرحلة 3)
         │   ├── Gameplay/   Movement, Formations, Deployment, Navigation,
-        │   │               Camera rigs, Battle scene (المرحلة 4)
+        │   │               Camera rigs, Battle scene + CombatDirector (المرحلة 4–5)
+        │   ├── Simulation/ Core, Vision, Combat, Logistics, Command,
+        │   │               Battle — محرك القتال بلا UnityEngine (المرحلة 5)
         │   └── Editor/     Domain + Map + Setup tools (menus MaN → …)
         ├── UI/Setup/       SetupWizard.uxml + .uss
-        ├── Tests/          EditMode 292 + PlayMode 2
+        ├── Tests/          EditMode 636 + PlayMode 5
         └── StreamingAssets/Dem/
 ```
 
-> توثيق المستودع يشمل المراحل 0–3. بيانات اللعبة (أصول الأسلحة/القوالب/الخرائط/السيناريوهات)
+> توثيق المستودع يشمل المراحل 0–5. بيانات اللعبة (أصول الأسلحة/القوالب/الخرائط/السيناريوهات)
 > لا تُخزَّن في Git — تُولَّد داخل المحرر عبر قوائم `MaN → Phase N`.
+>
+> **`MaN.Simulation` تجميعة معزولة:** تشير إلى `MaN.Foundation` و`MaN.Domain` فقط،
+> ولا تعرف `UnityEngine` إطلاقًا. هذا ما يجعل 198 اختبار قتال تعمل بلا مشهد،
+> ويجعل نقلها إلى Burst/Jobs في المرحلة 9 نسخًا حرفيًا لا إعادة تصميم.
 
 ---
 
@@ -150,6 +160,6 @@
 
 <div dir="rtl">
 
-**التالي:** افتح المشروع، نفّذ أدوات المراحل 1–4، شغّل الاختبارات (438 EditMode + 5 PlayMode)، ثم اكتب **«ابدأ المرحلة 5»**.
+**التالي:** افتح المشروع، نفّذ أدوات المراحل 1–4، شغّل الاختبارات (636 EditMode + 5 PlayMode)، ثم اكتب **«ابدأ المرحلة 6»**.
 
 </div>

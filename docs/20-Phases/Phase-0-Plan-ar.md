@@ -143,12 +143,17 @@
 - `SupplySystem` + `MedicalSystem`.
 - `TeamStateAggregator` (فصيل/سرية/كتيبة).
 
-### معايير القبول
-- [ ] معركة 500 جندي تنتهي منطقيًا (خسائر/انسحاب).
-- [ ] LoS يمنع الرؤية عبر الجبال/المباني.
-- [ ] معنويات تنهار بعد خسائر > 40%.
-- [ ] إمداد ينقطع عند قطع الخط.
-- [ ] Statistical parity: L2 ≈ L0 ± 15%.
+### معايير القبول — ✅ جميعها منجزة (2026-12-13)
+- [x] معركة 500 جندي تنتهي منطقيًا (خسائر/انسحاب) — `Battle_FiveHundredSoldiers_EndsLogically`
+- [x] LoS يمنع الرؤية عبر الجبال/المباني — `LineOfSight_TallWall_BlocksVision`
+- [x] معنويات تنهار بعد خسائر > 40% — `Morale_Apply_BreaksUnitWhenCasualtiesExceedFortyPercent`
+- [x] إمداد ينقطع عند قطع الخط — `SupplyNode_SeveredSource_CutsEverythingDownstream`
+- [x] Statistical parity: L2 ≈ L0 ± 15% — `Battle_L2StepDetailed_StaysWithinFifteenPercentOf_L0`
+
+> **ملاحظة تنفيذية:** المخرجات نُفِّذت في تجميعة `MaN.Simulation` مستقلة (ADR-027).
+> الأسماء الفعلية: `LineOfSight` + `DetectionSystem` + `FogOfWarGrid` (بدل `…System`)،
+> و`Engagement` (بدل `DamageSystem`)، و`MoraleModel` (يشمل التماسك). التفاصيل في
+> `Phase-5-Report-ar.md`.
 
 ---
 

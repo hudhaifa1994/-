@@ -7,7 +7,8 @@
     "MaN.Domain",
     "MaN.Setup",
     "Unity.AI.Navigation",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "MaN.Simulation"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -10,7 +10,8 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "MaN.Setup",
-    "MaN.Gameplay"
+    "MaN.Gameplay",
+    "MaN.Simulation"
   ],
   "includePlatforms": [
     "Editor"

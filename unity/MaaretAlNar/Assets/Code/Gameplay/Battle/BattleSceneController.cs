@@ -12,6 +12,7 @@ using MaN.Gameplay.Navigation;
 using MaN.Map.Georeference;
 using MaN.Map.Runtime;
 using MaN.Setup.Services;
+using MaN.Simulation.Battle;
 using UnityEngine;
 
 namespace MaN.Gameplay.Battle
@@ -59,12 +60,23 @@ namespace MaN.Gameplay.Battle
         [SerializeField, Tooltip("تشغيل المحاكاة تلقائيًا بعد النشر.")]
         private bool _autoSimulate = true;
 
+        [Header("القتال (المرحلة 5)")]
+        [SerializeField, Tooltip("تشغيل محرك القتال (خسائر/معنويات/انسحاب). أوقفه لعرض حركة فقط.")]
+        private bool _enableCombat = true;
+
+        [SerializeField, Tooltip("بذرة العشوائية الحتمية — نفس البذرة = نفس المعركة.")]
+        private int _combatSeed = 202512;
+
+        [SerializeField, Tooltip("دقة شبكة الارتفاعات لمحرك الكشف (LoS). أعلى = أدق وأثقل.")]
+        private int _losResolution = 129;
+
         [Header("الحالة (للقراءة)")]
         [SerializeField] private string _status = "لم يبدأ";
         [SerializeField] private int _blueGroups;
         [SerializeField] private int _redGroups;
         [SerializeField] private float _loadSeconds;
         [SerializeField] private float _navBuildMs;
+        [SerializeField] private string _combatStatus = "—";
 
         // ── نتائج التشغيل ──
         public ScenarioDefinition Scenario { get; private set; }
@@ -73,6 +85,9 @@ namespace MaN.Gameplay.Battle
         public List<CombatGroup> AllGroups { get; } = new();
         public bool IsReady { get; private set; }
         public string Status => _status;
+
+        /// <summary>مدير القتال (المرحلة 5) — null إن كان القتال معطلًا.</summary>
+        public CombatDirector Combat { get; private set; }
 
         public event Action<ScenarioDefinition> ScenarioLoaded;
         public event Action<bool> Ready;
@@ -85,6 +100,41 @@ namespace MaN.Gameplay.Battle
         {
             if (_autoLoadOnStart)
                 StartCoroutine(BootSequence());
+        }
+
+        private void Update()
+        {
+            // محرك القتال يُقدَّم بنفس شرط الحركة (القتال ينتظر التجهيز الكامل)
+            if (!IsReady || Combat == null || _simulation == null) return;
+            if (!_autoSimulate) return;
+
+            Combat.Advance(Time.deltaTime, _simulation.TimeScale);
+            _combatStatus = Combat.StatusLine;
+        }
+
+        /// <summary>معامل الرؤية من الطقس (0.35 عاصفة رملية … 1.0 صافٍ).</summary>
+        private static float VisibilityFromWeather(string weather)
+        {
+            if (string.IsNullOrWhiteSpace(weather)) return 1f;
+
+            return weather.Trim().ToLowerInvariant() switch
+            {
+                "sandstorm" or "عاصفة رملية" => 0.35f,
+                "rain" or "مطر" => 0.7f,
+                "fog" or "ضباب" => 0.45f,
+                "haze" or "غبار" => 0.8f,
+                _ => 1f
+            };
+        }
+
+        private void OnBattleEnded(BattleOutcome outcome, string reason)
+        {
+            _combatStatus = $"{BattleSimulation.OutcomeArabic(outcome)} — {reason}";
+            Debug.Log($"[Battle] انتهت المعركة: {_combatStatus}");
+
+            // إيقاف الحركة: القتال انتهى، لا معنى لاستمرار المسير
+            if (_simulation != null)
+                _simulation.IsRunning = false;
         }
 
         /// <summary>تسلسل الإقلاع — يُستدعى تلقائيًا أو يدويًا (للاختبار).</summary>
@@ -165,9 +215,32 @@ namespace MaN.Gameplay.Battle
             if (_terrain != null)
                 _simulation.GroundSampler = (x, z) => _terrain.SampleHeight(new Vector3(x, 0f, z));
 
+            // ── محرك القتال (المرحلة 5) ──
+            if (_enableCombat && AllGroups.Count > 0)
+            {
+                Combat = new CombatDirector(
+                    AllGroups,
+                    new BattleSettings
+                    {
+                        Seed = (ulong)_combatSeed,
+                        MaxUnits = Mathf.Max(64, AllGroups.Count),
+                        VisibilityFactor = VisibilityFromWeather(Scenario.Weather)
+                    },
+                    _terrain);
+
+                Combat.BattleEnded += OnBattleEnded;
+                _combatStatus = Combat.StatusLine;
+
+                Debug.Log($"[Battle] القتال: {AllGroups.Count} وحدة · " +
+                          $"بذرة {_combatSeed} · {WeaponLibrary.LoadedCount} سلاح محمّل");
+            }
+
             _loadSeconds = Time.realtimeSinceStartup - started;
             IsReady = true;
             _status = $"جاهز — {_blueGroups} أزرق / {_redGroups} أحمر · {_loadSeconds:F1}s";
+
+            if (Combat != null)
+                _status += $" · قتال مفعّل (بذرة {_combatSeed})";
 
             Debug.Log($"[Battle] {_status} · NavMesh {_navBuildMs:F0}ms");
             ScenarioLoaded?.Invoke(Scenario);

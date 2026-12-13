@@ -1,0 +1,368 @@
+using System;
+using System.Collections.Generic;
+using MaN.Domain.Definitions;
+using MaN.Domain.Model;
+using MaN.Gameplay.Formations;
+using MaN.Simulation.Battle;
+using MaN.Simulation.Combat;
+using MaN.Simulation.Vision;
+using UnityEngine;
+
+namespace MaN.Gameplay.Battle
+{
+    /// <summary>
+    /// **الجسر بين محرك المعركة (MaN.Simulation) واللعبة (MaN.Gameplay).**
+    ///
+    /// المسؤولية الوحيدة: ترجمة الحالة بين الطرفين كل tick:
+    ///   - مواقع <see cref="CombatGroup"/> (Vector3) ← <see cref="BattleUnit.Position"/> (Position3).
+    ///   - الحالة القتالية (خسائر/معنويات) ← حجم/لون الرمز في المشهد.
+    ///
+    /// **لماذا طبقة منفصلة عن <see cref="BattleSceneController"/>؟**
+    ///   1. اختبارها ممكن بلا مشهد (بلا MonoBehaviour).
+    ///   2. تبقى المحاكاة نظيفة من UnityEngine.
+    ///   3. يمكن استبدال التمثيل الرقمي (مكعّبات) بأصول حقيقية بلا لمس منطق القتال.
+    ///
+    /// **ما لا تفعله هذه الطبقة:** لا تحسب قتالًا. كل الرياضيات في MaN.Simulation.
+    /// </summary>
+    public sealed class CombatDirector
+    {
+        private readonly BattleSimulation _battle;
+        private readonly List<CombatGroup> _groups;
+        private readonly Dictionary<string, BattleUnit> _unitByGroupId = new();
+
+        private float _accumulatedTime;
+
+        /// <summary>الحدث: مجموعة تغيّرت حالتها (للتحديث البصري).</summary>
+        public event Action<CombatGroup, BattleEvent> GroupStateChanged;
+
+        /// <summary>الحدث: المعركة انتهت.</summary>
+        public event Action<BattleOutcome, string> BattleEnded;
+
+        public BattleSimulation Battle => _battle;
+        public bool IsFinished => _battle.IsFinished;
+        public BattleOutcome Outcome => _battle.Outcome;
+
+        /// <summary>عدد الأحداث المتراكمة التي لم تُقرأ (يُستخدم للـ HUD).</summary>
+        public int PendingEventCount { get; private set; }
+
+        public CombatDirector(IReadOnlyList<CombatGroup> groups, BattleSettings settings,
+            Terrain terrain = null)
+        {
+            if (groups == null) throw new ArgumentNullException(nameof(groups));
+
+            _groups = new List<CombatGroup>(groups);
+
+            TerrainHeightField heightField = BuildHeightField(terrain);
+            _battle = new BattleSimulation(settings ?? new BattleSettings(), heightField);
+
+            _battle.EventRaised += OnBattleEvent;
+
+            BindGroups();
+        }
+
+        /// <summary>
+        /// يحوّل Unity Terrain إلى حقل ارتفاعات بسيط للمحاكاة.
+        ///
+        /// الدقة: شبكة 129×129 فوق مساحة التضاريس. لماذا 129؟ لأن LoS يحتاج
+        /// حلاً أفضل من 1 خلية لكل متر (Terrain قد يكون 8كم)، وفي نفس الوقت
+        /// 129×129 = 16,641 نقطة عينة — كافية لحجب الجبال وخفيفة الذاكرة (65KB).
+        /// </summary>
+        public static TerrainHeightField BuildHeightField(Terrain terrain, int resolution = 129)
+        {
+            if (terrain == null || terrain.terrainData == null)
+                return null;
+
+            TerrainData data = terrain.terrainData;
+            Vector3 size = data.size;
+            Vector3 origin = terrain.transform.position;
+
+            resolution = Math.Max(2, resolution);
+
+            float[] heights = new float[resolution * resolution];
+
+            for (int z = 0; z < resolution; z++)
+            {
+                float northFraction = z / (float)(resolution - 1);
+
+                for (int x = 0; x < resolution; x++)
+                {
+                    float eastFraction = x / (float)(resolution - 1);
+
+                    float worldX = origin.x + eastFraction * size.x;
+                    float worldZ = origin.z + northFraction * size.z;
+
+                    heights[z * resolution + x] = terrain.SampleHeight(new Vector3(worldX, 0f, worldZ));
+                }
+            }
+
+            return TerrainHeightField.FromArray(heights, resolution, resolution, size.x, size.z);
+        }
+
+        /// <summary>
+        /// يربط كل <see cref="CombatGroup"/> بوحدة محاكاة.
+        ///
+        /// القوة: من <see cref="CombatGroup.Strength"/> (مجموع أفراد الفصيل).
+        /// السلاح: لا توجد أسلحة مربوطة بالوحدات في المرحلة 4، لذا نستخدم
+        /// بندقية قياسية إن لم يُمرَّر سلاح — وهذا مقصود: القتال يعمل، والقيم
+        /// الحقيقية تأتي من عتاد الجيش في المرحلة 6.
+        /// </summary>
+        private void BindGroups()
+        {
+            int nextId = 1;
+
+            foreach (CombatGroup group in _groups)
+            {
+                WeaponDefinition weapon = ResolveWeapon(group);
+
+                int strength = Math.Max(1, group.Strength);
+
+                var unit = new BattleUnit(
+                    id: nextId++,
+                    side: group.Side,
+                    templateId: group.Id,
+                    displayName: group.DisplayName,
+                    primaryWeapon: weapon,
+                    weaponCount: strength,
+                    training: ResolveTraining(group),
+                    visualRangeMeters: ResolveVisualRange(group),
+                    movementType: group.Movement,
+                    strength: strength,
+                    morale: ResolveMorale(group),
+                    cohesion: 0.9f,
+                    armorMm: group.Role is UnitRole.Armor or UnitRole.Mechanized ? 120f : 0f,
+                    isCommandElement: group.Echelon is EchelonType.Company or EchelonType.Battalion);
+
+                unit.Position = new Position3(group.Body.Position.x, group.Body.Position.y,
+                    group.Body.Position.z);
+
+                _battle.AddUnit(unit);
+                _unitByGroupId[group.Id] = unit;
+            }
+        }
+
+        /// <summary>
+        /// يبحث عن سلاح مناسب للدور في مستودع الأسلحة.
+        /// </summary>
+        private static WeaponDefinition ResolveWeapon(CombatGroup group)
+        {
+            // لا يملك CombatGroup سلاحًا في المرحلة 4 → نختار قالبًا حسب الدور
+            // من مكتبة أسلحة المحرر (تُنشأ عبر MaN → Phase 2 → Create Weapon Database).
+            // إن لم توجد، يعمل القتال بلا سلاح (لا خسائر) — سلوك آمن لا crash.
+            string preferredId = group.Role switch
+            {
+                UnitRole.Armor => "t-72-gun",
+                UnitRole.Artillery => "d-30",
+                UnitRole.Mechanized => "rpk",
+                _ => "ak-47"
+            };
+
+            return WeaponLibrary.Find(preferredId) ?? WeaponLibrary.Any();
+        }
+
+        private static TrainingLevel ResolveTraining(CombatGroup group)
+        {
+            // بلا بيانات تدريب في المرحلة 4: المنظم هو الافتراضي
+            return group.Role switch
+            {
+                UnitRole.SpecialForces => TrainingLevel.Elite,
+                UnitRole.Armor or UnitRole.Aviation => TrainingLevel.Veteran,
+                _ => TrainingLevel.Regular
+            };
+        }
+
+        private static float ResolveVisualRange(CombatGroup group) => group.Role switch
+        {
+            UnitRole.Recon => 3000f,
+            UnitRole.Sniper => 2200f,
+            UnitRole.Armor or UnitRole.Mechanized => 2000f,
+            UnitRole.Aviation => 4000f,
+            _ => 1500f
+        };
+
+        private static float ResolveMorale(CombatGroup group) => group.Role switch
+        {
+            UnitRole.SpecialForces => 95f,
+            UnitRole.Armor => 85f,
+            _ => 80f
+        };
+
+        // ── الحلقة ──
+
+        /// <summary>
+        /// يقدّم المعركة بزمن العالم الحقيقي (مع مضاعف التعجيل).
+        /// يُستدعى من <c>Update</c> في المشهد.
+        /// </summary>
+        public void Advance(float deltaTime, float timeScale = 1f)
+        {
+            if (IsFinished || deltaTime <= 0f) return;
+
+            _accumulatedTime += deltaTime * Mathf.Max(0f, timeScale);
+
+            float tickSeconds = _battle.Settings.TickSeconds;
+
+            // سقف 5 ticks/إطار (نفس قاعدة MovementSimulation) — يمنع «الموت اللحظي»
+            // عند frame drop أو تعجيل عالٍ.
+            int maxTicks = 5;
+
+            while (_accumulatedTime >= tickSeconds && maxTicks-- > 0 && !IsFinished)
+            {
+                _accumulatedTime -= tickSeconds;
+                _battle.Tick();
+                SyncFromBattle();
+            }
+        }
+
+        /// <summary>ينفّذ tick واحدًا يدويًا (للاختبار والأوامر الفورية).</summary>
+        public void TickOnce()
+        {
+            if (IsFinished) return;
+            _battle.Tick();
+            SyncFromBattle();
+        }
+
+        /// <summary>
+        /// ينقل الحالة من المحاكاة إلى الكائنات المرئية.
+        /// </summary>
+        private void SyncFromBattle()
+        {
+            for (int i = 0; i < _groups.Count; i++)
+            {
+                CombatGroup group = _groups[i];
+
+                if (!_unitByGroupId.TryGetValue(group.Id, out BattleUnit unit)) continue;
+
+                // المحاكاة لا تُحرّك الوحدات في هذه المرحلة (الحركة نظام منفصل)،
+                // لذا نُحدّث الاتجاه المعاكس: موقع المجموعة → المحاكاة.
+                Vector3 position = group.Body.Position;
+                unit.Position = new Position3(position.x, position.y, position.z);
+                unit.IsMoving = group.IsMoving;
+            }
+        }
+
+        private void OnBattleEvent(BattleEvent e)
+        {
+            PendingEventCount++;
+
+            if (e.Kind == BattleEventKind.BattleEnded)
+                BattleEnded?.Invoke((BattleOutcome)(int)e.Value, _battle.OutcomeReason);
+
+            if (e.UnitId < 0) return;
+
+            foreach (CombatGroup group in _groups)
+            {
+                if (!_unitByGroupId.TryGetValue(group.Id, out BattleUnit unit)) continue;
+                if (unit.Id != e.UnitId) continue;
+
+                GroupStateChanged?.Invoke(group, e);
+                break;
+            }
+        }
+
+        /// <summary>حالة الوحدة المرتبطة بمجموعة (أو null).</summary>
+        public BattleUnit UnitOf(CombatGroup group)
+        {
+            return group != null && _unitByGroupId.TryGetValue(group.Id, out BattleUnit unit)
+                ? unit
+                : null;
+        }
+
+        /// <summary>ملخص المعركة لـ HUD.</summary>
+        public BattleSummary Summary => _battle.Summarize();
+
+        /// <summary>سطر عربي موجز للـ HUD.</summary>
+        public string StatusLine => _battle.SummarizeArabic();
+
+        /// <summary>
+        /// يقطع الإمداد عن مجموعة (من واجهة اللاعب أو حدث سيناريو).
+        /// </summary>
+        public void SetGroupSupply(CombatGroup group, bool cutOff)
+        {
+            if (group == null) return;
+            if (!_unitByGroupId.TryGetValue(group.Id, out BattleUnit unit)) return;
+
+            _battle.SetOutOfSupply(unit.Id, cutOff);
+        }
+
+        /// <summary>هل المجموعة منقطعة الإمداد؟</summary>
+        public bool IsGroupOutOfSupply(CombatGroup group) =>
+            group != null && _unitByGroupId.TryGetValue(group.Id, out BattleUnit unit) &&
+            _battle.IsOutOfSupply(unit.Id);
+
+        // ── تجميع التشكيلات (فصيل ← سرية ← كتيبة) ──
+
+        /// <summary>
+        /// حالة تشكيل بجانب معيّن ومستوى قيادي.
+        ///
+        /// **الافتراضي `Brigade` = كل المستويات** لأن المجموعات المولَّدة في المشهد
+        /// هي فصائل (`CombatGroup.Echelon == Platoon`) وليس لها آباء كاملون في
+        /// الوقت الراهن؛ طلب `Company` كان سيُرجع قائمة فارغة. مرّر مستوى أدق
+        /// عند توفر الشجرة الكاملة (المرحلة 6).
+        /// </summary>
+        public TeamStateAggregator.TeamState AggregateSide(Affiliation side,
+            EchelonType echelon = EchelonType.Brigade)
+        {
+            var units = new List<BattleUnit>();
+
+            for (int i = 0; i < _groups.Count; i++)
+            {
+                CombatGroup group = _groups[i];
+
+                if (group.Side != side) continue;
+
+                // Brigade = «كل المستويات» (تجميع كلي)؛ ما دونه = فلترة دقيقة على المستوى
+                if (echelon != EchelonType.Brigade && group.Echelon != echelon) continue;
+                if (!_unitByGroupId.TryGetValue(group.Id, out BattleUnit unit)) continue;
+
+                units.Add(unit);
+            }
+
+            string name = (side, echelon) switch
+            {
+                (Affiliation.Friendly, EchelonType.Brigade) => "قوات الميدان",
+                (Affiliation.Hostile, EchelonType.Brigade) => "قوات العدو",
+                (Affiliation.Friendly, _) => "سرايا/كتيبة الميدان",
+                (Affiliation.Hostile, _) => "سرايا/كتيبة العدو",
+                _ => "تشكيل"
+            };
+
+            return TeamStateAggregator.Aggregate(units, name);
+        }
+
+        /// <summary>
+        /// حالة تشكيل مجموعة فرعية (مثلاً سرية محددة: كل فصائلها).
+        /// </summary>
+        public TeamStateAggregator.TeamState AggregateGroup(CombatGroup parent)
+        {
+            if (parent == null)
+                return TeamStateAggregator.Aggregate(new List<BattleUnit>(), "بلا تشكيل");
+
+            var units = new List<BattleUnit>();
+
+            if (_unitByGroupId.TryGetValue(parent.Id, out BattleUnit parentUnit))
+                units.Add(parentUnit);
+
+            foreach (CombatGroup child in parent.Children)
+            {
+                if (_unitByGroupId.TryGetValue(child.Id, out BattleUnit childUnit))
+                    units.Add(childUnit);
+            }
+
+            return TeamStateAggregator.Aggregate(units, parent.DisplayName);
+        }
+
+        /// <summary>
+        /// تقرير عربي كامل عن الميدان (للتقارير و AAR).
+        /// </summary>
+        public string BuildFieldReport()
+        {
+            var sb = new System.Text.StringBuilder(512);
+
+            sb.AppendLine($"الميدان — {_battle.SimTimeSeconds:F0} ثانية محاكاة، {_battle.TicksExecuted} tick");
+            sb.AppendLine(TeamStateAggregator.BuildReport(AggregateSide(Affiliation.Friendly)));
+            sb.AppendLine(TeamStateAggregator.BuildReport(AggregateSide(Affiliation.Hostile)));
+            sb.Append($"الحصيلة: {_battle.OutcomeReason}");
+
+            return sb.ToString();
+        }
+    }
+}
