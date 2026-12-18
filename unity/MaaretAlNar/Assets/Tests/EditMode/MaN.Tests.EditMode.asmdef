@@ -1,0 +1,31 @@
+{
+  "name": "MaN.Tests.EditMode",
+  "rootNamespace": "MaN.Tests.EditMode",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Domain",
+    "MaN.Map",
+    "Unity.AI.Navigation",
+    "Unity.Newtonsoft.Json",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "MaN.Setup",
+    "MaN.Gameplay",
+    "MaN.Simulation"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

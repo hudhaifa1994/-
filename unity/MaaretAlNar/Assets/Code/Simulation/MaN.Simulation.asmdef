@@ -1,0 +1,17 @@
+{
+  "name": "MaN.Simulation",
+  "rootNamespace": "MaN.Simulation",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Domain"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

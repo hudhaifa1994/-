@@ -1,0 +1,18 @@
+{
+  "name": "MaN.Domain",
+  "rootNamespace": "MaN.Domain",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Map",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

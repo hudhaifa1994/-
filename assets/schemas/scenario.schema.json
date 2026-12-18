@@ -1,0 +1,537 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://maaret-alnar.example/schemas/scenario.schema.json",
+  "title": "BattleScenario",
+  "description": "سيناريو معركة كامل: الساحة، الطقس، الجيشان، الميزانية، الاستراتيجيات، مناطق الانتشار. الساحات الجاهزة: اليمن الحديثة (الحديدة 14.7950N/42.9530E افتراضي، تعز 13.5790N/44.0200E، مأرب 15.4700N/45.3300E) + 12 سيناريو تاريخيًا.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "id",
+    "displayName",
+    "map",
+    "environment",
+    "armies"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "examples": [
+        "1.0.0"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,63}$",
+      "examples": [
+        "alamain-1942-first"
+      ]
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "historicalContext": {
+      "type": "object",
+      "properties": {
+        "battleName": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "map": {
+      "type": "object",
+      "required": [
+        "center",
+        "sizeKm"
+      ],
+      "properties": {
+        "center": {
+          "type": "object",
+          "required": [
+            "lat",
+            "lon"
+          ],
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lon": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "heightMeters": {
+              "type": "number"
+            }
+          }
+        },
+        "sizeKm": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "العرض كم — الافتراضي للحديدة: 8"
+            },
+            "height": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 20,
+              "description": "الارتفاع كم — الافتراضي للحديدة: 8"
+            }
+          }
+        },
+        "tileProvider": {
+          "type": "string",
+          "enum": [
+            "open-street-data",
+            "cesium-ion",
+            "google-3dtiles",
+            "offline"
+          ],
+          "default": "open-street-data"
+        },
+        "terrainProvider": {
+          "type": "string",
+          "enum": [
+            "copernicus-dem-30",
+            "srtm-1arcsec",
+            "custom-dem",
+            "procedural"
+          ],
+          "default": "copernicus-dem-30"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "timeOfDay",
+        "weather"
+      ],
+      "properties": {
+        "timeOfDay": {
+          "type": "string",
+          "enum": [
+            "dawn",
+            "morning",
+            "noon",
+            "afternoon",
+            "dusk",
+            "night"
+          ]
+        },
+        "weather": {
+          "type": "string",
+          "enum": [
+            "clear",
+            "rain",
+            "fog",
+            "sandstorm",
+            "dust",
+            "snow"
+          ]
+        },
+        "temperatureC": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 60
+        },
+        "wind": {
+          "type": "object",
+          "properties": {
+            "speedMps": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "directionDeg": {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 360
+            }
+          }
+        },
+        "dayNightCycleEnabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "realMinutesPerGameDay": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 240,
+          "default": 24
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "pointsPerArmy": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 25000,
+          "default": 10000
+        },
+        "maxImbalancePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 15
+        }
+      }
+    },
+    "armies": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "displayName",
+          "affiliation",
+          "strategy",
+          "brigades"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "affiliation": {
+            "type": "string",
+            "enum": [
+              "friendly",
+              "hostile",
+              "neutral",
+              "unknown"
+            ]
+          },
+          "isPlayerControlled": {
+            "type": "boolean"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "full-assault",
+              "defense-in-depth",
+              "envelopment",
+              "pincer",
+              "attrition",
+              "ambush",
+              "center-breakthrough",
+              "elastic-defense"
+            ]
+          },
+          "fallbackStrategy": {
+            "type": "string",
+            "enum": [
+              "full-assault",
+              "defense-in-depth",
+              "envelopment",
+              "pincer",
+              "attrition",
+              "ambush",
+              "center-breakthrough",
+              "elastic-defense"
+            ]
+          },
+          "deploymentZones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "lat",
+                "lon",
+                "radiusMeters"
+              ],
+              "properties": {
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "radiusMeters": {
+                  "type": "number",
+                  "minimum": 50,
+                  "maximum": 5000
+                }
+              }
+            }
+          },
+          "brigades": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "battalions"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "symbolCode": {
+                  "type": "string",
+                  "pattern": "^S[FHUNAG]G[PU]C[I]?-{0,10}$"
+                },
+                "battalions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "companies"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "companies": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "platoons"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "platoons": {
+                              "type": "array",
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "soldiers"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "soldiers": {
+                                    "type": "object",
+                                    "required": [
+                                      "total",
+                                      "ready",
+                                      "wounded",
+                                      "kia"
+                                    ],
+                                    "properties": {
+                                      "total": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 200
+                                      },
+                                      "ready": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 200
+                                      },
+                                      "wounded": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 200
+                                      },
+                                      "kia": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 200
+                                      },
+                                      "mia": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 200,
+                                        "default": 0
+                                      }
+                                    }
+                                  },
+                                  "lightWeapons": {
+                                    "$ref": "#/definitions/lightWeapons"
+                                  },
+                                  "heavyWeapons": {
+                                    "$ref": "#/definitions/heavyWeapons"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "victoryConditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "side"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "destroy-percent",
+              "capture-objective",
+              "morale-collapse",
+              "time-limit",
+              "survive"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "friendly",
+              "hostile"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "objectiveId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "lightWeapons": {
+      "type": "object",
+      "properties": {
+        "rifles": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "lightMachineGuns": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "heavyMachineGuns": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "sniperRifles": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "rpg": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "grenades": {
+          "$ref": "#/definitions/weaponCount"
+        }
+      }
+    },
+    "heavyWeapons": {
+      "type": "object",
+      "properties": {
+        "tanks": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "apcs": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "artillery": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "mortars": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "atgm": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "airDefense": {
+          "$ref": "#/definitions/weaponCount"
+        },
+        "helicopters": {
+          "$ref": "#/definitions/weaponCount"
+        }
+      }
+    },
+    "weaponCount": {
+      "type": "object",
+      "required": [
+        "count"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ammoRounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fuelLiters": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

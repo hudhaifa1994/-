@@ -1,0 +1,22 @@
+{
+  "name": "MaN.Editor.Setup",
+  "rootNamespace": "MaN.Editor.Setup",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Map",
+    "MaN.Domain",
+    "MaN.Setup",
+    "MaN.Gameplay"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

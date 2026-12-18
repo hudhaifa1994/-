@@ -1,0 +1,22 @@
+{
+  "name": "MaN.Gameplay",
+  "rootNamespace": "MaN.Gameplay",
+  "references": [
+    "MaN.Foundation",
+    "MaN.Map",
+    "MaN.Domain",
+    "MaN.Setup",
+    "Unity.AI.Navigation",
+    "Unity.InputSystem",
+    "MaN.Simulation"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements"
+         editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/Setup/SetupWizard.uss" />
+
+    <ui:VisualElement name="setup-root" class="setup-root">
+
+        <!-- ═══════════ الشريط العلوي ═══════════ -->
+        <ui:VisualElement name="header-bar" class="header-bar">
+            <ui:VisualElement class="header-titles">
+                <ui:Label text="إعداد المعركة" class="header-title" />
+                <ui:Label name="header-subtitle" text="الخطوة 1 من 6 — الساحة" class="header-subtitle" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="header-stats" class="header-stats">
+                <ui:VisualElement class="stat-chip">
+                    <ui:Label text="الزرقاء" class="stat-label" />
+                    <ui:Label name="blue-budget-chip" text="0 / 10,000" class="stat-value stat-blue" />
+                </ui:VisualElement>
+                <ui:VisualElement class="stat-chip">
+                    <ui:Label text="الحمراء" class="stat-label" />
+                    <ui:Label name="red-budget-chip" text="0 / 10,000" class="stat-value stat-red" />
+                </ui:VisualElement>
+                <ui:VisualElement class="stat-chip">
+                    <ui:Label text="التحقق" class="stat-label" />
+                    <ui:Label name="validation-chip" text="—" class="stat-value" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ═══════════ المتن ═══════════ -->
+        <ui:VisualElement class="body-row">
+
+            <!-- شريط الخطوات الجانبي -->
+            <ui:VisualElement name="step-rail" class="step-rail">
+                <ui:Button name="step-0" text="1 · الساحة" class="step-button" />
+                <ui:Button name="step-1" text="2 · الجيشان" class="step-button" />
+                <ui:Button name="step-2" text="3 · الميزانية" class="step-button" />
+                <ui:Button name="step-3" text="4 · الاستراتيجية" class="step-button" />
+                <ui:Button name="step-4" text="5 · الانتشار" class="step-button" />
+                <ui:Button name="step-5" text="6 · البيئة" class="step-button" />
+                <ui:Button name="step-6" text="✓ · المراجعة" class="step-button step-button-review" />
+            </ui:VisualElement>
+
+            <!-- لوحة المحتوى -->
+            <ui:VisualElement name="content-panel" class="content-panel">
+                <ui:ScrollView name="content-scroll" class="content-scroll" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ═══════════ الشريط السفلي ═══════════ -->
+        <ui:VisualElement name="footer-bar" class="footer-bar">
+            <ui:Button name="btn-back" text="‹ السابق" class="footer-button" />
+            <ui:VisualElement class="footer-spacer" />
+            <ui:Label name="footer-message" text="" class="footer-message" />
+            <ui:Button name="btn-next" text="التالي ›" class="footer-button footer-button-primary" />
+            <ui:Button name="btn-start" text="⚔ بدء المعركة" class="footer-button footer-button-accent" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,436 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   شاشة إعداد المعركة — النمط البصري (المرحلة 3)
+   لوحة داكنة / كهرماني عسكري، تباين عالٍ للقراءة في الإضاءة المنخفضة.
+   الأبعاد بوحدات نسبية (٪) لتعمل على 1366×768 حتى 4K.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.setup-root {
+    flex-grow: 1;
+    background-color: rgb(14, 17, 22);
+    color: rgb(224, 228, 235);
+    /* الخط: يُستخدم الافتراضي من Unity (LiberationSans) وهو يدعم العربية جزئيًا.
+       لإضافة خط عربي كامل: ضع ملف .ttf في Assets/UI/Setup/Fonts/ ثم فعّل السطر التالي:
+       -unity-font-definition: resource("Assets/UI/Setup/Fonts/NotoSansArabic-Regular.ttf"); */
+}
+
+/* ── الشريط العلوي ── */
+
+.header-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 22px;
+    background-color: rgb(20, 25, 33);
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(196, 152, 66);
+}
+
+.header-titles { flex-grow: 1; }
+
+.header-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(240, 243, 248);
+    letter-spacing: 0.5px;
+}
+
+.header-subtitle {
+    font-size: 14px;
+    color: rgb(150, 160, 175);
+    margin-top: 2px;
+}
+
+.header-stats { flex-direction: row; }
+
+.stat-chip {
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: 18px;
+    padding: 6px 12px;
+    background-color: rgb(28, 34, 44);
+    border-left-width: 3px;
+    border-left-color: rgb(90, 100, 115);
+}
+
+.stat-label {
+    font-size: 11px;
+    color: rgb(140, 150, 165);
+    -unity-text-align: middle-right;
+}
+
+.stat-value {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: rgb(230, 234, 240);
+}
+
+.stat-blue { color: rgb(92, 156, 240); }
+.stat-red { color: rgb(230, 96, 96); }
+
+/* ── الجسم ── */
+
+.body-row {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+/* ── شريط الخطوات ── */
+
+.step-rail {
+    width: 200px;
+    padding: 16px 10px;
+    background-color: rgb(17, 21, 28);
+    border-right-width: 1px;
+    border-right-color: rgb(42, 50, 62);
+}
+
+.step-button {
+    height: 44px;
+    margin-bottom: 6px;
+    padding-left: 14px;
+    -unity-text-align: middle-left;
+    font-size: 15px;
+    background-color: rgb(26, 32, 41);
+    color: rgb(175, 183, 196);
+    border-left-width: 4px;
+    border-left-color: rgb(52, 62, 76);
+    border-top-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+}
+
+.step-button:hover {
+    background-color: rgb(34, 41, 52);
+    color: rgb(240, 243, 248);
+}
+
+.step-button.is-current {
+    background-color: rgb(40, 34, 20);
+    color: rgb(244, 208, 128);
+    border-left-color: rgb(196, 152, 66);
+    -unity-font-style: bold;
+}
+
+.step-button.is-complete {
+    color: rgb(140, 195, 140);
+    border-left-color: rgb(86, 168, 96);
+}
+
+.step-button-review {
+    margin-top: 14px;
+    border-top-width: 1px;
+    border-top-color: rgb(42, 50, 62);
+    height: 50px;
+}
+
+/* ── لوحة المحتوى ── */
+
+.content-panel {
+    flex-grow: 1;
+    padding: 20px 26px;
+}
+
+.content-scroll { flex-grow: 1; }
+
+/* ── العناوين والأقسام ── */
+
+.section-title {
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: rgb(244, 208, 128);
+    margin-bottom: 4px;
+}
+
+.section-hint {
+    font-size: 13px;
+    color: rgb(150, 160, 175);
+    margin-bottom: 18px;
+    white-space: normal;
+}
+
+.subsection-title {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(220, 226, 234);
+    margin-top: 18px;
+    margin-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(52, 62, 76);
+    padding-bottom: 4px;
+}
+
+/* ── بطاقات ── */
+
+.card-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.card {
+    width: 260px;
+    min-height: 120px;
+    margin: 0 12px 12px 0;
+    padding: 14px;
+    background-color: rgb(24, 30, 39);
+    border-width: 2px;
+    border-color: rgb(46, 55, 68);
+    border-radius: 4px;
+}
+
+.card:hover { border-color: rgb(120, 132, 148); }
+
+.card.is-selected {
+    border-color: rgb(196, 152, 66);
+    background-color: rgb(36, 32, 22);
+}
+
+.card-title {
+    font-size: 17px;
+    -unity-font-style: bold;
+    color: rgb(240, 243, 248);
+    margin-bottom: 4px;
+}
+
+.card-meta {
+    font-size: 12px;
+    color: rgb(150, 160, 175);
+    margin-bottom: 2px;
+}
+
+.card-body {
+    font-size: 12px;
+    color: rgb(185, 193, 205);
+    white-space: normal;
+    margin-top: 6px;
+}
+
+.card-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    background-color: rgb(46, 84, 56);
+    color: rgb(200, 240, 205);
+    border-radius: 3px;
+    -unity-text-align: middle-center;
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.card-badge.badge-warn {
+    background-color: rgb(92, 66, 24);
+    color: rgb(248, 214, 140);
+}
+
+/* ── صفوف التحكم ── */
+
+.control-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+    min-height: 30px;
+}
+
+.control-label {
+    width: 220px;
+    font-size: 14px;
+    color: rgb(200, 208, 220);
+}
+
+.control-value {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(244, 208, 128);
+    min-width: 90px;
+    -unity-text-align: middle-right;
+}
+
+.control-field {
+    flex-grow: 1;
+    max-width: 420px;
+    height: 26px;
+    background-color: rgb(20, 25, 33);
+    color: rgb(230, 234, 240);
+    border-width: 1px;
+    border-color: rgb(60, 70, 85);
+    padding: 2px 6px;
+}
+
+.slider-row { flex-direction: row; align-items: center; flex-grow: 1; max-width: 420px; }
+
+.slider {
+    flex-grow: 1;
+    height: 22px;
+    margin-right: 10px;
+}
+
+/* ── الأزرار ── */
+
+.inline-button {
+    height: 28px;
+    padding: 0 14px;
+    margin-left: 8px;
+    background-color: rgb(40, 48, 60);
+    color: rgb(225, 230, 238);
+    border-width: 1px;
+    border-color: rgb(64, 76, 92);
+    border-radius: 3px;
+    font-size: 13px;
+}
+
+.inline-button:hover { background-color: rgb(52, 62, 78); }
+
+.inline-button.is-active {
+    background-color: rgb(196, 152, 66);
+    color: rgb(20, 22, 26);
+    -unity-font-style: bold;
+}
+
+/* ── الشريط السفلي ── */
+
+.footer-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 22px;
+    background-color: rgb(20, 25, 33);
+    border-top-width: 2px;
+    border-top-color: rgb(42, 50, 62);
+}
+
+.footer-spacer { flex-grow: 1; }
+
+.footer-message {
+    font-size: 13px;
+    color: rgb(150, 160, 175);
+    margin-right: 16px;
+    white-space: normal;
+    max-width: 520px;
+    -unity-text-align: middle-right;
+}
+
+.footer-message.is-error { color: rgb(230, 110, 110); }
+.footer-message.is-warning { color: rgb(230, 186, 100); }
+.footer-message.is-ok { color: rgb(120, 200, 130); }
+
+.footer-button {
+    height: 40px;
+    min-width: 130px;
+    margin-left: 10px;
+    padding: 0 20px;
+    font-size: 15px;
+    border-radius: 3px;
+    border-width: 1px;
+    border-color: rgb(64, 76, 92);
+    background-color: rgb(32, 39, 49);
+    color: rgb(225, 230, 238);
+}
+
+.footer-button:hover { background-color: rgb(44, 53, 66); }
+
+.footer-button-primary {
+    background-color: rgb(56, 86, 130);
+    border-color: rgb(90, 130, 180);
+}
+
+.footer-button-primary:hover { background-color: rgb(70, 104, 154); }
+
+.footer-button-accent {
+    background-color: rgb(150, 112, 40);
+    border-color: rgb(196, 152, 66);
+    color: rgb(255, 248, 232);
+    -unity-font-style: bold;
+}
+
+.footer-button-accent:hover { background-color: rgb(178, 134, 50); }
+
+.footer-button:disabled,
+.footer-button.is-disabled {
+    opacity: 0.4;
+}
+
+/* ── الجداول والإحصاءات ── */
+
+.stat-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.stat-box {
+    width: 160px;
+    margin: 0 10px 10px 0;
+    padding: 10px 12px;
+    background-color: rgb(24, 30, 39);
+    border-left-width: 3px;
+    border-left-color: rgb(90, 110, 135);
+}
+
+.stat-box-label {
+    font-size: 11px;
+    color: rgb(150, 160, 175);
+}
+
+.stat-box-value {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(240, 243, 248);
+}
+
+.stat-box-value.value-ok { color: rgb(120, 200, 130); }
+.stat-box-value.value-warn { color: rgb(232, 190, 100); }
+.stat-box-value.value-bad { color: rgb(232, 110, 110); }
+
+/* ── قائمة التحقق ── */
+
+.check-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(34, 41, 52);
+}
+
+.check-icon { width: 26px; font-size: 15px; }
+.check-text { flex-grow: 1; font-size: 13px; }
+.check-icon.ok { color: rgb(120, 200, 130); }
+.check-icon.warn { color: rgb(232, 190, 100); }
+.check-icon.bad { color: rgb(232, 110, 110); }
+
+/* ── شريط التقدم ── */
+
+.budget-bar {
+    height: 8px;
+    background-color: rgb(30, 36, 46);
+    margin-top: 4px;
+    border-radius: 4px;
+}
+
+.budget-bar-fill {
+    height: 8px;
+    border-radius: 4px;
+    background-color: rgb(92, 156, 240);
+}
+
+.budget-bar-fill.fill-warn { background-color: rgb(224, 176, 72); }
+.budget-bar-fill.fill-bad { background-color: rgb(220, 92, 92); }
+
+/* ── شجرة الجيش ── */
+
+.army-tree {
+    max-height: 320px;
+    background-color: rgb(20, 25, 33);
+    border-width: 1px;
+    border-color: rgb(46, 55, 68);
+    padding: 6px;
+}
+
+.tree-row {
+    flex-direction: row;
+    height: 22px;
+    align-items: center;
+}
+
+.tree-echelon {
+    width: 90px;
+    font-size: 11px;
+    color: rgb(150, 160, 175);
+}
+
+.tree-name { flex-grow: 1; font-size: 12px; color: rgb(214, 220, 230); }
+.tree-strength { width: 80px; font-size: 11px; -unity-text-align: middle-right; color: rgb(170, 180, 193); }
